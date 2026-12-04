@@ -21,3 +21,6 @@ Backup diário e antes de alterações estruturais; retenção inicial de 30 dia
 - Comparar contagens e saldos com manifesto; validar login, relatórios e imagens sintéticas. Só migrar tráfego após aprovação.
 ## Homologação
 Backup real, verificação de integridade e restauração isolada ainda pendentes. Não restaurar sobre a base ativa para testar. Confirmar custos antes de criar ambiente adicional.
+
+## Conferência de 04/12/2026
+Inventário somente leitura: admins 1, admin_sessions 9, audit_logs 28, movimentacoes 3, apadrinhamentos 2, relatorios_semestrais 1, gallery_items 0, stats 1, objetos galeria 0. Conciliar registros adicionais antes do lançamento; preservar histórico. Deployment privado READY: https://amar-angola-iugvn3kia-dev-birth.vercel.app/ (67b8ebda34aaf6cf9456bc5d11bf1c4e61097c7c). Inventário não constitui backup. Conector não oferece exportação de backup PostgreSQL nem de objetos; disponibilidade de backup gerenciado deve ser conferida no painel. Não contratar plano, restaurar base ativa ou copiar credenciais para o Git. Upstash gratuito não oferece backup automático; dados temporários de limitação podem ser reconstruídos.
