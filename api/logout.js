@@ -7,7 +7,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ erro: 'Método não permitido' });
   }
   if (!protegerMutacao(req,res)) return;
-  const sessao = await verificarSessao(req);
+  let sessao;
+  try { sessao = await verificarSessao(req,{strict:true}); }
+  catch { return res.status(503).json({erro:'Não foi possível verificar a sessão; tente novamente'}); }
   if (sessao) {
     const {error} = await supabaseAdmin.from('admin_sessions').update({revoked_at:new Date().toISOString()}).eq('id',sessao.sid).eq('admin_id',sessao.adminId);
     if (error) return res.status(503).json({erro:'Não foi possível encerrar sessão'});
