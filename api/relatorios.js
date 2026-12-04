@@ -11,9 +11,11 @@ if(!s)return res.status(401).json({erro:'Não autenticado'});
 if(req.method==='GET'){
 const ano=Number(req.query?.ano),semestre=Number(req.query?.semestre);
 if(!Number.isInteger(ano)||ano<2000||ano>9999||![1,2].includes(semestre))return res.status(400).json({erro:'Período inválido'});
-const {data,error}=await supabaseAdmin.from('relatorios_semestrais').select('id,ano,semestre,versao,motivo,resumo,created_at').eq('ano',ano).eq('semestre',semestre).order('versao',{ascending:false}).limit(100);
+const pagina=Number(req.query?.pagina??0);
+if(!Number.isSafeInteger(pagina)||pagina<0||pagina>100000)return res.status(400).json({erro:'Página inválida'});
+const {data,error,count}=await supabaseAdmin.from('relatorios_semestrais').select('id,ano,semestre,versao,motivo,resumo,created_at',{count:'exact'}).eq('ano',ano).eq('semestre',semestre).order('versao',{ascending:false}).range(pagina*100,pagina*100+99);
 if(error)throw error;
-return res.status(200).json({relatorios:data});
+return res.status(200).json({relatorios:data,total:count,pagina,mais:(pagina+1)*100<count});
 }
 const {ano,semestre,motivo,id}=req.body||{};
 if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({erro:'Identificador inválido'});
