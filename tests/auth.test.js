@@ -23,3 +23,16 @@ test('sessão expirada ou revogada limpa cookie',async()=>{const r=await setup({
 test('origem não autorizada bloqueia logout',async()=>{const r=await setup({origin:false}).run();assert.equal(r.code,403);assert.equal(r.revoked,0)});
 test('método GET bloqueado',async()=>{const r=await setup().run('GET');assert.equal(r.code,405)});
 test('verificação normal falha fechada',async()=>{assert.equal(await setup({lookup:{data:null,error:{code:'DB'}}}).verify(),null)});
+
+const loginSource=await readFile(new URL('../api/login.js',import.meta.url),'utf8');
+async function loginTest({ip=true,account=true,fail=false}={}){
+ const calls=[];
+ const c=vm.createContext({Buffer,process:{env:{VERCEL:'1'}},createHash:()=>({update(v){calls.push(v);return this},digest(){return 'hash'}}),protegerMutacao:()=>true,loginRatelimit:{async limit(k){calls.push(k);return {success:ip}}},loginAccountRatelimit:{async limit(k){calls.push(k);if(fail)throw Error('offline');return {success:account}}},supabaseAdmin:{from(){throw Error('Não deve consultar banco')}}});
+ vm.runInContext(loginSource.replace(/^import .*;\s*$/gm,'').replace('export default async function','async function'),c);
+ const res={status(n){this.code=n;return this},json(){return this}};
+ await c.handler({method:'POST',headers:{'x-vercel-forwarded-for':'192.0.2.1','x-forwarded-for':'198.51.100.1'},body:{username:'Admin',password:'teste'}},res);
+ return {code:res.code,calls};
+}
+test('login bloqueia IP antes de consultar banco',async()=>{const r=await loginTest({ip:false});assert.equal(r.code,429);assert.deepEqual(r.calls,['192.0.2.1'])});
+test('login bloqueia conta independentemente do IP',async()=>{const r=await loginTest({account:false});assert.equal(r.code,429);assert.deepEqual(r.calls,['192.0.2.1','admin','hash'])});
+test('login falha fechado se limitador de conta indisponível',async()=>assert.equal((await loginTest({fail:true})).code,503));
