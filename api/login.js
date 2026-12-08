@@ -2,7 +2,8 @@ import { protegerMutacao, auditar } from '../lib/security.js';
 import bcrypt from 'bcryptjs';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { criarCookieSessao } from '../lib/auth.js';
-import { loginRatelimit } from '../lib/ratelimit.js';
+import { createHash } from 'node:crypto';
+import { loginRatelimit, loginAccountRatelimit } from '../lib/ratelimit.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -11,7 +12,7 @@ export default async function handler(req, res) {
 
   if (!protegerMutacao(req,res)) return;
   const ip =
-    req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+    (process.env.VERCEL === '1' ? req.headers['x-vercel-forwarded-for'] : req.socket?.remoteAddress)?.split(',')[0]?.trim() ||
     req.socket?.remoteAddress ||
     'desconhecido';
 
@@ -27,6 +28,12 @@ export default async function handler(req, res) {
   if (typeof username !== 'string' || typeof password !== 'string' || !username || !password || username.length > 100 || Buffer.byteLength(password, 'utf8') > 72) {
     return res.status(400).json({ erro: 'Usuário e senha são obrigatórios' });
   }
+
+  const accountKey = createHash('sha256').update(username.trim().toLowerCase()).digest('hex');
+  try {
+    const account = await loginAccountRatelimit.limit(accountKey);
+    if (!account.success) return res.status(429).json({erro:'Muitas tentativas de login. Aguarde e tente novamente.'});
+  } catch { return res.status(503).json({erro:'Login temporariamente indisponível'}); }
 
   const { data: admin, error } = await supabaseAdmin
     .from('admins')
