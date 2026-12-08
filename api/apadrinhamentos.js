@@ -29,7 +29,12 @@ export default async function handler(req,res){
  const {id,referencia,inicio}=req.body||{};
  if(!uuid(id)||typeof referencia!=='string'||!referencia.trim()||referencia.trim().length>120||!date(inicio))return res.status(400).json({erro:'Dados inválidos'});
  const {error}=await supabaseAdmin.from('apadrinhamentos').insert({id,referencia:referencia.trim(),inicio,created_by:s.adminId});
- if(error?.code==='23505')return res.status(409).json({erro:'Registro já existente'});
+ if(error?.code==='23505'){
+ const {data:existente,error:consulta}=await supabaseAdmin.from('apadrinhamentos').select('id,referencia,inicio,created_by').eq('id',id).maybeSingle();
+ if(consulta)throw consulta;
+ if(existente&&existente.created_by===s.adminId&&existente.referencia===referencia.trim()&&existente.inicio===inicio)return res.status(200).json({id,repetido:true});
+ return res.status(409).json({erro:'Identificador já utilizado com outros dados'});
+ }
  if(error)throw error;
  return res.status(201).json({id});
  }catch(e){console.error('Falha apadrinhamentos',e.code||'interno');return res.status(503).json({erro:'Serviço indisponível'});}
