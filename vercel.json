@@ -39,6 +39,6 @@
       ]
     }
   ],
-  "buildCommand": "npm run check && node --test tests/images.test.js tests/auth.test.js tests/painel.test.js && npm run build",
+  "buildCommand": "npm run check && node --test tests/images.test.js tests/auth.test.js tests/painel.test.js tests/apis.test.js && npm run build",
   "outputDirectory": "dist"
 }
