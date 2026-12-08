@@ -8,7 +8,8 @@ const logoutSource=await readFile(new URL('../api/logout.js',import.meta.url),'u
 function setup({lookup={data:{id:'s'},error:null},updateError=null,token='valid',origin=true}={}){
  let revoked=0,audits=0,cleared=0;
  const chain={select(){return this},eq(){return this},is(){return this},gt(){return this},async maybeSingle(){if(lookup instanceof Error)throw lookup;return lookup},update(){revoked++;return {eq(){return this},then(resolve){resolve({error:updateError})}}}};
- const context=vm.createContext({supabaseAdmin:{from(){return chain}},jwt:{verify(t){if(t!=='valid')throw Error('invalid');return {sid:'s',adminId:'a'}}},parse(){return token?{admin_session:token}:{}},serialize(){cleared++;return 'cleared'},process:{env:{SESSION_SECRET:'test-only'}},protegerMutacao(req,res){if(!origin)res.status(403).json({});return origin},async auditar(){audits++}});
+ const assertRpc=(name,args)=>{assert.equal(name,'validar_sessao_ativa');assert.equal(args.p_sid,'s');assert.equal(args.p_admin,'a')};
+ const context=vm.createContext({supabaseAdmin:{from(){return chain},async rpc(name,args){assertRpc(name,args);if(lookup instanceof Error)throw lookup;return {data:Boolean(lookup.data),error:lookup.error}}},jwt:{verify(t){if(t!=='valid')throw Error('invalid');return {sid:'s',adminId:'a'}}},parse(){return token?{admin_session:token}:{}},serialize(){cleared++;return 'cleared'},process:{env:{SESSION_SECRET:'test-only'}},protegerMutacao(req,res){if(!origin)res.status(403).json({});return origin},async auditar(){audits++}});
  const strip=s=>s.replace(/^import .*;\s*$/gm,'').replace(/export default async function handler/,'async function handler').replace(/export (async )?function /g,'$1function ');
  vm.runInContext(strip(authSource)+'\n'+strip(logoutSource),context);
  const headers={};const res={code:0,setHeader(k,v){headers[k]=v},status(c){this.code=c;return this},json(v){this.body=v;return this}};
