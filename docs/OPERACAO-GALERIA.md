@@ -1,0 +1,8 @@
+# Operação segura da galeria — 08/12/2026
+Consulta somente leitura confirmou 0 objetos órfãos, 0 registros sem arquivo, 0 aprovados sem referência não vazia/data/responsável de autorização e bucket privado. Galeria vazia: não comprova comportamento com fotografias reais.
+## Conciliação
+Antes de liberar publicação e após falhas de upload/exclusão, comparar gallery_items.storage_path com storage.objects.name no bucket galeria. Verificar referências, data e responsável das autorizações de itens aprovados. Não consultar conteúdo das fotos sem necessidade.
+## Falha de upload ou exclusão
+Manter galeria pública desabilitada. Registrar incidente, horário e identificador interno. Suspender novas mutações durante a conciliação. Confirmar se a transação SQL foi efetivada antes de repetir. Se houver objeto sem registro, revisar auditoria e confirmar ausência de referências e operações em andamento. Remover apenas via API Storage autorizada, após aprovação específica e avaliação de retenção; nunca apagar diretamente storage.objects por SQL. Se houver registro sem arquivo, ocultar por operação auditada e investigar; não publicar. Repetir consulta e registrar resultado. URLs assinadas anteriormente podem permanecer válidas até 300 segundos, salvo remoção do objeto ou outras medidas aplicáveis.
+## Limites
+Nenhuma limpeza automática, nenhuma alteração de dados ou configuração nesta revisão. Backup e recuperação adiados a pedido do responsável, não dispensados. Homologação autenticada de upload, aprovação, ocultação e exclusão ainda necessária. Autorização escrita e revisão jurídica antes de publicação identificável.
