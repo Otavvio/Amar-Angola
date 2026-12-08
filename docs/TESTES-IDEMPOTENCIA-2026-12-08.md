@@ -1,0 +1,4 @@
+# Validação de idempotência — 08/12/2026
+Preview READY: https://amar-angola-5uxmr242d-dev-birth.vercel.app/; deployment dpl_Et79TbByhHYaYj22foYHwz4mFbwQ; commit c09a85312f905c423246042ddb9251974faadb59.
+Logs Vercel confirmam sintaxe aprovada, 48 testes, 48 pass, 0 fail, 0 skipped, 0 cancelled; npm 0 vulnerabilidades detectadas; build 13s. Aviso npm cache-dir desconhecido, não bloqueante.
+Oito novos testes de apadrinhamento: novo 201, repetição idêntica 200, referência diferente 409, administrador diferente 409, data diferente 409, registro ausente 409, falha de consulta 503, sem sessão 401. Testes executam handler real com banco e sessão simulados; não comprovam integração autenticada real. Nenhuma alteração de dados ou publicação oficial. Backup e recuperação permanecem adiados, homologação integral pendente.
