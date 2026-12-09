@@ -40,3 +40,9 @@ for(const [nome,erro,registro,consulta,status] of [
  test('apadrinhamento '+nome,async()=>{const h=await load('api/apadrinhamentos.js',{adminId:'test'},bancoCadastro(erro,registro,consulta));const r=await h('POST',{},cadastro);assert.equal(r.code,status);if(status===200)assert.equal(r.body.repetido,true)});
 }
 test('apadrinhamento sem sessão',async()=>assert.equal((await (await load('api/apadrinhamentos.js'))('POST',{},cadastro)).code,401));
+
+for(const method of ['PATCH','DELETE']){
+ test('galeria individual '+method+' exige sessão',async()=>assert.equal((await (await load('api/gallery/[id].js'))(method,{id:'00000000-0000-4000-8000-000000000001'})).code,401));
+ test('galeria individual '+method+' rejeita origem externa',async()=>assert.equal((await (await load('api/gallery/[id].js',{adminId:'test'}))(method,{}, {},{origin:'https://other.test',host:'example.test'})).code,403));
+ test('galeria individual '+method+' rejeita identificador inválido',async()=>assert.equal((await (await load('api/gallery/[id].js',{adminId:'test'}))(method,{id:'invalid'})).code,400));
+}
