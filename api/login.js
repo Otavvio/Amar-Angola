@@ -14,10 +14,8 @@ export default async function handler(req, res) {
   }
 
   if (!protegerMutacao(req,res)) return;
-  const ip =
-    (process.env.VERCEL === '1' ? req.headers['x-vercel-forwarded-for'] : req.socket?.remoteAddress)?.split(',')[0]?.trim() ||
-    req.socket?.remoteAddress ||
-    'desconhecido';
+  const forwarded = process.env.VERCEL === '1' ? req.headers['x-vercel-forwarded-for'] : undefined;
+  const ip = (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') || req.socket?.remoteAddress || 'desconhecido';
 
   let success;
   try { ({success} = await loginRatelimit.limit(ip)); } catch { return res.status(503).json({erro: 'Login temporariamente indisponível'}); }
