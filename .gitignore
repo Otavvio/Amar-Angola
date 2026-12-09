@@ -4,3 +4,16 @@ node_modules/
 .vercel/
 .DS_Store
 npm-debug.log*
+
+# Credenciais e backups locais
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sql.gz
+backups/
+dist/
