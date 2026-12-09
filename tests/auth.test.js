@@ -51,3 +51,5 @@ async function loginMfaTest({enabled=true,lookupError=false,insertError=false}={
 test('conta MFA ativa recebe desafio sem sessão',async()=>{const r=await loginMfaTest();assert.equal(r.code,202);assert.equal(r.body.challenge,'token-teste');assert.equal(r.challenge.token_hash,'hash-teste');assert.equal(r.sessions,0);assert.equal(r.cookies,0)});
 test('conta sem MFA mantém login existente',async()=>{const r=await loginMfaTest({enabled:false});assert.equal(r.code,200);assert.equal(r.sessions,1);assert.equal(r.cookies,1)});
 test('falhas MFA não liberam sessão',async()=>{for(const opts of [{lookupError:true},{insertError:true}]){const r=await loginMfaTest(opts);assert.equal(r.code,503);assert.equal(r.sessions,0);assert.equal(r.cookies,0)}});
+
+test('login retorna 503 quando consulta ao banco lança exceção',async()=>{const r=await loginTest();assert.equal(r.code,503);assert.equal(r.events[0].evento,'login_falha_backend');});
