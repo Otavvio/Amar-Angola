@@ -26,12 +26,12 @@ test('método GET bloqueado',async()=>{const r=await setup().run('GET');assert.e
 test('verificação normal falha fechada',async()=>{assert.equal(await setup({lookup:{data:null,error:{code:'DB'}}}).verify(),null)});
 
 const loginSource=await readFile(new URL('../api/login.js',import.meta.url),'utf8');
-async function loginTest({ip=true,account=true,fail=false}={}){
+async function loginTest({ip=true,account=true,fail=false,forwarded='192.0.2.1'}={}){
  const calls=[],events=[];
  const c=vm.createContext({console:{warn(v){events.push(JSON.parse(v))}},Buffer,process:{env:{VERCEL:'1'}},createHash:()=>({update(v){calls.push(v);return this},digest(){return 'hash'}}),protegerMutacao:()=>true,loginRatelimit:{async limit(k){calls.push(k);return {success:ip}}},loginAccountRatelimit:{async limit(k){calls.push(k);if(fail)throw Error('offline');return {success:account}}},supabaseAdmin:{from(){throw Error('Não deve consultar banco')}}});
  vm.runInContext(loginSource.replace(/^import .*;\s*$/gm,'').replace('export default async function','async function'),c);
  const res={status(n){this.code=n;return this},json(){return this}};
- await c.handler({method:'POST',headers:{'x-vercel-forwarded-for':'192.0.2.1','x-forwarded-for':'198.51.100.1'},body:{username:'Admin',password:'teste'}},res);
+ await c.handler({method:'POST',headers:{'x-vercel-forwarded-for':forwarded,'x-forwarded-for':'198.51.100.1'},body:{username:'Admin',password:'teste'}},res);
  return {code:res.code,calls,events};
 }
 test('login bloqueia IP antes de consultar banco',async()=>{const r=await loginTest({ip:false});assert.equal(r.code,429);assert.deepEqual(r.calls,['192.0.2.1'])});
@@ -53,3 +53,5 @@ test('conta sem MFA mantém login existente',async()=>{const r=await loginMfaTes
 test('falhas MFA não liberam sessão',async()=>{for(const opts of [{lookupError:true},{insertError:true}]){const r=await loginMfaTest(opts);assert.equal(r.code,503);assert.equal(r.sessions,0);assert.equal(r.cookies,0)}});
 
 test('login retorna 503 quando consulta ao banco lança exceção',async()=>{const r=await loginTest();assert.equal(r.code,503);assert.equal(r.events[0].evento,'login_falha_backend');});
+
+test('login trata cabeçalho IP não textual',async()=>{const r=await loginTest({ip:false,forwarded:['192.0.2.1']});assert.equal(r.code,429);assert.deepEqual(r.calls,['desconhecido']);});
