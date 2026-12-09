@@ -12,3 +12,6 @@ Preferir biblioteca TOTP mantida e auditada, RFC 6238, códigos de seis dígitos
 - Recuperação funciona uma vez; revogação confirmada.
 - QR e segredos não aparecem em logs ou respostas públicas.
 - Testar em ambiente isolado antes de ativar conta real.
+
+## Estado atualizado — 09/12/2026
+Estrutura SQL, criptografia AES-GCM, geração de recuperação, desafios e bloqueio inicial de sessão implementados. TOTP, endpoint de segundo fator, interface, chave de ambiente, concorrência e ativação pendentes. Não ativar contas. Última suíte confirmada: 70 testes.
