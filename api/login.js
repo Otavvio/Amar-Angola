@@ -2,6 +2,7 @@ import { protegerMutacao, auditar } from '../lib/security.js';
 import bcrypt from 'bcryptjs';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { criarCookieSessao } from '../lib/auth.js';
+import { gerarDesafio } from '../lib/mfa-challenge.js';
 import { createHash } from 'node:crypto';
 import { loginRatelimit, loginAccountRatelimit } from '../lib/ratelimit.js';
 
@@ -59,6 +60,18 @@ export default async function handler(req, res) {
     return res.status(401).json({ erro: 'Credenciais inválidas' });
   }
 
+  // Não emitir sessão para contas com segundo fator ativo.
+  try {
+    const {data:mfa,error:mfaError}=await supabaseAdmin.from('admin_mfa').select('enabled_at').eq('admin_id',admin.id).maybeSingle();
+    if(mfaError)throw new Error('MFA indisponível');
+    if(mfa?.enabled_at){
+      const {token,hash}=gerarDesafio();
+      const {error:challengeError}=await supabaseAdmin.from('admin_mfa_challenges').insert({token_hash:hash,admin_id:admin.id});
+      if(challengeError)throw new Error('Desafio indisponível');
+      res.setHeader('Cache-Control','no-store');
+      return res.status(202).json({mfa_required:true,challenge:token});
+    }
+  }catch{return res.status(503).json({erro:'Login temporariamente indisponível'});}
   const {data: session,error: sessionError} = await supabaseAdmin.from('admin_sessions').insert({admin_id:admin.id,expires_at:new Date(Date.now()+28800000).toISOString()}).select('id').single();
   if (sessionError || !session) return res.status(503).json({erro:'Não foi possível iniciar sessão'});
   res.setHeader('Cache-Control','no-store');
