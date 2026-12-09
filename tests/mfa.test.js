@@ -20,3 +20,7 @@ test('MFA criptografia autenticada e isolamento por conta',()=>{
 import {gerarCodigosRecuperacao,hashCodigoRecuperacao} from '../lib/mfa-recovery.js';
 test('recuperação gera dez códigos únicos e hashes de 256 bits',()=>{const c=gerarCodigosRecuperacao();assert.equal(c.length,10);assert.equal(new Set(c).size,10);for(const v of c){assert.match(v,/^[0-9A-F]{4}(?:-[0-9A-F]{4}){7}$/);assert.match(hashCodigoRecuperacao(v),/^[0-9a-f]{64}$/);assert.equal(hashCodigoRecuperacao(v),hashCodigoRecuperacao(v.toLowerCase().replace(/-/g,'')));}});
 test('recuperação rejeita entradas inválidas',()=>{for(const v of [null,123,'123456','Z'.repeat(32),'A'.repeat(65)])assert.throws(()=>hashCodigoRecuperacao(v));});
+
+import {gerarDesafio,hashDesafio} from '../lib/mfa-challenge.js';
+test('desafios aleatórios e hash consistente',()=>{const a=gerarDesafio(),b=gerarDesafio();assert.match(a.token,/^[0-9a-f]{64}$/);assert.notEqual(a.token,b.token);assert.notEqual(a.token,a.hash);assert.equal(hashDesafio(a.token),a.hash);});
+test('desafios malformados são rejeitados',()=>{for(const v of [null,123,'a'.repeat(63),'g'.repeat(64),'a'.repeat(65)])assert.throws(()=>hashDesafio(v));});
