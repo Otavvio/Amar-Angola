@@ -1,0 +1,6 @@
+# Revisão de deployments — 09/12/2026
+
+Consulta Vercel: 30 deployments recentes, 26 READY e 4 CANCELED; todos com target null. Consulta paginada, não representa histórico completo. Referência atual: ccf28019, amar-angola-ak62uahrh-dev-birth.vercel.app, 71 testes aprovados. Versões anteriores a cd3d8532 antecedem a proteção inicial de login MFA; versões anteriores a 70757340 antecedem CSP reforçada. Não ativar MFA enquanto versões antigas puderem emitir sessões contra a mesma base. READY não prova acesso externo nem isolamento de credenciais.
+
+## Plano de retirada
+Inventariar todas as páginas, aliases, proteção e links compartilhados; confirmar dependências e selecionar versão de recuperação compatível com banco e controles atuais. Restringir acesso a versões obsoletas e revogar compartilhamentos desnecessários; avaliar retirada definitiva após autorização específica e validação de recuperação. Não promover versões anteriores aos controles exigidos. Antes da ativação MFA, garantir que nenhum backend antigo possa emitir sessão sem segundo fator, inclusive mediante isolamento de credenciais ou controle no banco devidamente testado. Não remover deployments nem alterar proteção nesta revisão.
