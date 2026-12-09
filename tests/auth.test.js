@@ -27,13 +27,15 @@ test('verificação normal falha fechada',async()=>{assert.equal(await setup({lo
 
 const loginSource=await readFile(new URL('../api/login.js',import.meta.url),'utf8');
 async function loginTest({ip=true,account=true,fail=false}={}){
- const calls=[];
- const c=vm.createContext({Buffer,process:{env:{VERCEL:'1'}},createHash:()=>({update(v){calls.push(v);return this},digest(){return 'hash'}}),protegerMutacao:()=>true,loginRatelimit:{async limit(k){calls.push(k);return {success:ip}}},loginAccountRatelimit:{async limit(k){calls.push(k);if(fail)throw Error('offline');return {success:account}}},supabaseAdmin:{from(){throw Error('Não deve consultar banco')}}});
+ const calls=[],events=[];
+ const c=vm.createContext({console:{warn(v){events.push(JSON.parse(v))}},Buffer,process:{env:{VERCEL:'1'}},createHash:()=>({update(v){calls.push(v);return this},digest(){return 'hash'}}),protegerMutacao:()=>true,loginRatelimit:{async limit(k){calls.push(k);return {success:ip}}},loginAccountRatelimit:{async limit(k){calls.push(k);if(fail)throw Error('offline');return {success:account}}},supabaseAdmin:{from(){throw Error('Não deve consultar banco')}}});
  vm.runInContext(loginSource.replace(/^import .*;\s*$/gm,'').replace('export default async function','async function'),c);
  const res={status(n){this.code=n;return this},json(){return this}};
  await c.handler({method:'POST',headers:{'x-vercel-forwarded-for':'192.0.2.1','x-forwarded-for':'198.51.100.1'},body:{username:'Admin',password:'teste'}},res);
- return {code:res.code,calls};
+ return {code:res.code,calls,events};
 }
 test('login bloqueia IP antes de consultar banco',async()=>{const r=await loginTest({ip:false});assert.equal(r.code,429);assert.deepEqual(r.calls,['192.0.2.1'])});
 test('login bloqueia conta independentemente do IP',async()=>{const r=await loginTest({account:false});assert.equal(r.code,429);assert.deepEqual(r.calls,['192.0.2.1','admin','hash'])});
 test('login falha fechado se limitador de conta indisponível',async()=>assert.equal((await loginTest({fail:true})).code,503));
+
+test('evento de limite não registra credenciais nem IP',async()=>{const r=await loginTest({account:false});assert.equal(r.events.length,1);assert.equal(r.events[0].evento,'login_limite_conta');assert.deepEqual(Object.keys(r.events[0]).sort(),['categoria','evento'])});
