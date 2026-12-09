@@ -16,3 +16,7 @@ test('MFA criptografia autenticada e isolamento por conta',()=>{
  assert.throws(()=>criptografarSegredo(secret,id));
  }finally{if(old===undefined)delete process.env.MFA_ENCRYPTION_KEY;else process.env.MFA_ENCRYPTION_KEY=old;}
 });
+
+import {gerarCodigosRecuperacao,hashCodigoRecuperacao} from '../lib/mfa-recovery.js';
+test('recuperação gera dez códigos únicos e hashes de 256 bits',()=>{const c=gerarCodigosRecuperacao();assert.equal(c.length,10);assert.equal(new Set(c).size,10);for(const v of c){assert.match(v,/^[0-9A-F]{4}(?:-[0-9A-F]{4}){7}$/);assert.match(hashCodigoRecuperacao(v),/^[0-9a-f]{64}$/);assert.equal(hashCodigoRecuperacao(v),hashCodigoRecuperacao(v.toLowerCase().replace(/-/g,'')));}});
+test('recuperação rejeita entradas inválidas',()=>{for(const v of [null,123,'123456','Z'.repeat(32),'A'.repeat(65)])assert.throws(()=>hashCodigoRecuperacao(v));});
