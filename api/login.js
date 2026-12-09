@@ -5,6 +5,8 @@ import { criarCookieSessao } from '../lib/auth.js';
 import { createHash } from 'node:crypto';
 import { loginRatelimit, loginAccountRatelimit } from '../lib/ratelimit.js';
 
+function eventoLogin(evento){console.warn(JSON.stringify({categoria:'seguranca',evento}));}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ erro: 'Método não permitido' });
@@ -19,6 +21,7 @@ export default async function handler(req, res) {
   let success;
   try { ({success} = await loginRatelimit.limit(ip)); } catch { return res.status(503).json({erro: 'Login temporariamente indisponível'}); }
   if (!success) {
+    eventoLogin('login_limite_ip');
     return res.status(429).json({
       erro: 'Muitas tentativas de login. Aguarde um minuto e tente novamente.',
     });
@@ -32,7 +35,7 @@ export default async function handler(req, res) {
   const accountKey = createHash('sha256').update(username.trim().toLowerCase()).digest('hex');
   try {
     const account = await loginAccountRatelimit.limit(accountKey);
-    if (!account.success) return res.status(429).json({erro:'Muitas tentativas de login. Aguarde e tente novamente.'});
+    if (!account.success) {eventoLogin('login_limite_conta');return res.status(429).json({erro:'Muitas tentativas de login. Aguarde e tente novamente.'});}
   } catch { return res.status(503).json({erro:'Login temporariamente indisponível'}); }
 
   const { data: admin, error } = await supabaseAdmin
@@ -46,11 +49,13 @@ export default async function handler(req, res) {
   if (error) return res.status(503).json({erro:'Login temporariamente indisponível'});
   if (!admin) {
     await bcrypt.hash(password,12);
+    eventoLogin('login_credenciais_invalidas');
     return res.status(401).json({ erro: 'Credenciais inválidas' });
   }
 
   const senhaOk = await bcrypt.compare(password, admin.password_hash);
   if (!senhaOk) {
+    eventoLogin('login_credenciais_invalidas');
     return res.status(401).json({ erro: 'Credenciais inválidas' });
   }
 
