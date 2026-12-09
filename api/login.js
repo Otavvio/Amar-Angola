@@ -39,6 +39,7 @@ export default async function handler(req, res) {
     if (!account.success) {eventoLogin('login_limite_conta');return res.status(429).json({erro:'Muitas tentativas de login. Aguarde e tente novamente.'});}
   } catch { return res.status(503).json({erro:'Login temporariamente indisponível'}); }
 
+  try {
   const { data: admin, error } = await supabaseAdmin
     .from('admins')
     .select('id, username, password_hash')
@@ -81,4 +82,8 @@ export default async function handler(req, res) {
   );
   await auditar(admin.id,'login','sessao',session.id);
   return res.status(200).json({ ok: true });
+  } catch {
+    eventoLogin('login_falha_backend');
+    return res.status(503).json({erro:'Login temporariamente indisponível'});
+  }
 }
