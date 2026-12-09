@@ -39,3 +39,15 @@ test('login bloqueia conta independentemente do IP',async()=>{const r=await logi
 test('login falha fechado se limitador de conta indisponível',async()=>assert.equal((await loginTest({fail:true})).code,503));
 
 test('evento de limite não registra credenciais nem IP',async()=>{const r=await loginTest({account:false});assert.equal(r.events.length,1);assert.equal(r.events[0].evento,'login_limite_conta');assert.deepEqual(Object.keys(r.events[0]).sort(),['categoria','evento'])});
+
+async function loginMfaTest({enabled=true,lookupError=false,insertError=false}={}){
+ let sessions=0,cookies=0,challenge=null;
+ const c=vm.createContext({console,Buffer,process:{env:{}},createHash:()=>({update(){return this},digest(){return 'hash'}}),protegerMutacao:()=>true,loginRatelimit:{async limit(){return {success:true}}},loginAccountRatelimit:{async limit(){return {success:true}}},bcrypt:{async compare(){return true}},gerarDesafio:()=>({token:'token-teste',hash:'hash-teste'}),criarCookieSessao(){cookies++;return 'cookie'},async auditar(){},supabaseAdmin:{from(table){return {select(){return this},eq(){return this},async maybeSingle(){return table==='admins'?{data:{id:'a',username:'admin',password_hash:'fake'}}:{data:enabled?{enabled_at:'now'}:null,error:lookupError?{}:null}},insert(v){if(table==='admin_mfa_challenges'){challenge=v;return Promise.resolve({error:insertError?{}:null})}sessions++;return this},async single(){return {data:{id:'s'}}}}}}});
+ vm.runInContext(loginSource.replace(/^import .*;\s*$/gm,'').replace('export default async function','async function'),c);
+ const res={status(n){this.code=n;return this},json(v){this.body=v;return this},setHeader(){}};
+ await c.handler({method:'POST',headers:{},body:{username:'admin',password:'teste'}},res);
+ return {code:res.code,body:res.body,sessions,cookies,challenge};
+}
+test('conta MFA ativa recebe desafio sem sessão',async()=>{const r=await loginMfaTest();assert.equal(r.code,202);assert.equal(r.body.challenge,'token-teste');assert.equal(r.challenge.token_hash,'hash-teste');assert.equal(r.sessions,0);assert.equal(r.cookies,0)});
+test('conta sem MFA mantém login existente',async()=>{const r=await loginMfaTest({enabled:false});assert.equal(r.code,200);assert.equal(r.sessions,1);assert.equal(r.cookies,1)});
+test('falhas MFA não liberam sessão',async()=>{for(const opts of [{lookupError:true},{insertError:true}]){const r=await loginMfaTest(opts);assert.equal(r.code,503);assert.equal(r.sessions,0);assert.equal(r.cookies,0)}});
