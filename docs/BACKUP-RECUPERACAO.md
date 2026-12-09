@@ -27,3 +27,6 @@ Inventário somente leitura: admins 1, admin_sessions 9, audit_logs 28, moviment
 
 ## Conferência de 08/12/2026
 Inventário somente leitura: 1 administrador, 9 sessões, 32 auditorias, 3 movimentos históricos, 2 vínculos, 1 relatório, 0 fotos, 1 stats, 0 objetos galeria. Preview READY commit 43237cc6ab14637765670fc53925928098548ceb, https://amar-angola-j7fggm70e-dev-birth.vercel.app/. Consulta Redis backups retornou null, sem cópia verificável. Conector Supabase não disponibiliza exportação de backup; restore_project não é teste de recuperação de dados e não foi chamado. Conferir backup gerenciado no painel; exportação criptografada independente e restauração isolada continuam pendentes. Nenhum dado ou configuração de infraestrutura alterado. Não considerar inventário como backup.
+
+## Inventário atualizado — 09/12/2026
+Incluir admin_mfa, admin_mfa_recovery e admin_mfa_challenges no inventário de onze tabelas. Preservar chave MFA separadamente em cofre autorizado quando configurada. Na recuperação invalidar sessões e desafios temporários; preservar consumo de códigos e avaliar revogação dos fatores. Backup real e restauração isolada ainda pendentes.
