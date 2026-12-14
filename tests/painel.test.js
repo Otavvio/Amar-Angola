@@ -26,3 +26,14 @@ test('relatório histórico não inventa indicadores',()=>{const {c,$}=setup();c
 test('vínculo elegível respeita início e encerramento inclusivos',()=>{const c=vm.createContext({});vm.runInContext(extract('function vinculoElegivel'),c);const v={inicio:'2026-01-10',encerramento:'2026-04-15'};for(const d of ['2026-01-10','2026-02-01','2026-04-15'])assert.equal(c.vinculoElegivel(v,d),true);for(const d of ['','2026-01-09','2026-04-16'])assert.equal(c.vinculoElegivel(v,d),false);assert.equal(c.vinculoElegivel({...v,encerramento:null},'2026-12-01'),true)});
 
 test('terceira versão fictícia também recebe aviso',()=>{const {c,$}=setup();c.mostrarConsolidado({...report,id:'5f45bbbb-e34a-4fde-a738-23b7e2953241',versao:3});assert.equal($('conteudoConsolidado').children[0].className,'aviso-homologacao')});
+
+async function loginInterface(result){
+ let submit,task,refreshes=0,visible=true;
+ const status={textContent:''},form={elements:{password:{value:'senha-sintetica'}},querySelector(){return {}}};
+ const c=vm.createContext({$:()=>({addEventListener:(event,fn)=>{submit=fn}}),FormData:class{constructor(){return [['username','teste'],['password','senha-sintetica']]}},run:(button,fn)=>{task=fn()},api:async()=>result,show:value=>{visible=value},status,refresh:async()=>{refreshes++}});
+ vm.runInContext(extract("$('loginForm').addEventListener"),c);
+ submit({preventDefault(){},currentTarget:form});await task;
+ return {refreshes,visible,status:status.textContent,password:form.elements.password.value};
+}
+test('desafio MFA mantém dashboard bloqueado e não atualiza sessão',async()=>{const r=await loginInterface({mfa_required:true,challenge:'sintetico'});assert.equal(r.visible,false);assert.equal(r.refreshes,0);assert.match(r.status,/segundo fator/);assert.equal(r.password,'')});
+test('login convencional continua consultando sessão',async()=>{const r=await loginInterface({ok:true});assert.equal(r.refreshes,1);assert.equal(r.password,'')});
