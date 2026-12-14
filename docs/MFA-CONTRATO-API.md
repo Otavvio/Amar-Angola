@@ -1,0 +1,13 @@
+# Contrato proposto de autenticação MFA
+
+Estado: especificação, não endpoint implantado. Manter MFA desativado até homologação e restrição de versões antigas.
+
+POST /api/login: 200 {ok:true} somente após sessão convencional; 202 {mfa_required:true,challenge:string} sem cookie para conta MFA. Desafio opaco de 64 caracteres hexadecimais, validade máxima de cinco minutos. Não persistir em localStorage, URL ou logs.
+
+POST /api/mfa/validar (proposto): JSON {challenge,code}; code string de seis dígitos. Validar origem, formato e limites por desafio e conta; falhar fechado em indisponibilidade. Consultar desafio pelo hash, obter conta e segredo cifrado, validar TOTP por biblioteca mantida, consumir passo e desafio e criar sessão em transação única com bloqueio da conta. A função existente finalizar_desafio_totp ainda não cria sessão; precisa revisão antes de uso. Emitir cookie somente após commit. 200 {ok:true}; 400 formato inválido; 401 desafio/código inválido ou expirado (mensagem genérica); 429 limite; 503 indisponibilidade. Cache-Control no-store.
+
+Interface: manter desafio somente em memória, limpar ao cancelar/recarregar ou concluir, campo autocomplete one-time-code e inputmode numeric, preservar zeros iniciais, impedir envio duplicado. Após sucesso consultar /api/session; não presumir sessão. Em expiração reiniciar login. Não registrar código ou desafio.
+
+Recuperação e cadastro terão contratos próprios; exigir reautenticação, revogação de sessões e consumo atômico. Não ativar formulário de produção antes do endpoint, chave, testes concorrentes e isolamento de previews antigos.
+
+Aceitação: código válido, inválido, expirado, replay, concorrência, falha Redis/banco, origem externa, sessão ausente antes do segundo fator e revogação. Testes com dados sintéticos em ambiente isolado.
