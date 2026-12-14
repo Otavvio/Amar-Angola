@@ -28,3 +28,7 @@ test('desafios malformados são rejeitados',()=>{for(const v of [null,123,'a'.re
 import {criarEstadoMfa} from '../lib/mfa-interface-state.js';
 test('estado MFA expira em cinco minutos',()=>{let now=1000;const s=criarEstadoMfa(()=>now);s.iniciar('a'.repeat(64));assert.equal(s.obter(),'a'.repeat(64));now+=300000;assert.equal(s.obter(),null)});
 test('estado MFA cancela e rejeita desafio inválido',()=>{const s=criarEstadoMfa();s.iniciar('b'.repeat(64));s.cancelar();assert.equal(s.obter(),null);s.iniciar('c'.repeat(64));assert.throws(()=>s.iniciar('invalido'));assert.equal(s.obter(),null)});
+
+import {validarEntradaMfa,limitarDesafioMfa,limitarContaMfa} from '../lib/mfa-validacao.js';
+test('entrada MFA preserva zeros e rejeita formatos inválidos',()=>{const challenge='a'.repeat(64);assert.equal(validarEntradaMfa({challenge,code:'012345'}).code,'012345');for(const code of [123456,'12345','1234567','abcdef'])assert.equal(validarEntradaMfa({challenge,code}),null);assert.equal(validarEntradaMfa({challenge:'x',code:'012345'}),null)});
+test('limitadores MFA rejeitam respostas não afirmativas e propagam falhas',async()=>{const limiter={limit:async()=>({success:false})};assert.equal(await limitarDesafioMfa('a'.repeat(64),limiter),false);assert.equal(await limitarContaMfa(id,limiter),false);await assert.rejects(limitarContaMfa(id,{limit:async()=>{throw Error('Redis indisponível')}}));await assert.rejects(limitarContaMfa('inválido',limiter))});
