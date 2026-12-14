@@ -24,3 +24,7 @@ test('recuperação rejeita entradas inválidas',()=>{for(const v of [null,123,'
 import {gerarDesafio,hashDesafio} from '../lib/mfa-challenge.js';
 test('desafios aleatórios e hash consistente',()=>{const a=gerarDesafio(),b=gerarDesafio();assert.match(a.token,/^[0-9a-f]{64}$/);assert.notEqual(a.token,b.token);assert.notEqual(a.token,a.hash);assert.equal(hashDesafio(a.token),a.hash);});
 test('desafios malformados são rejeitados',()=>{for(const v of [null,123,'a'.repeat(63),'g'.repeat(64),'a'.repeat(65)])assert.throws(()=>hashDesafio(v));});
+
+import {criarEstadoMfa} from '../lib/mfa-interface-state.js';
+test('estado MFA expira em cinco minutos',()=>{let now=1000;const s=criarEstadoMfa(()=>now);s.iniciar('a'.repeat(64));assert.equal(s.obter(),'a'.repeat(64));now+=300000;assert.equal(s.obter(),null)});
+test('estado MFA cancela e rejeita desafio inválido',()=>{const s=criarEstadoMfa();s.iniciar('b'.repeat(64));s.cancelar();assert.equal(s.obter(),null);s.iniciar('c'.repeat(64));assert.throws(()=>s.iniciar('invalido'));assert.equal(s.obter(),null)});
