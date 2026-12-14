@@ -1,5 +1,11 @@
 const $=id=>document.getElementById(id);
 const status=$('status');
+// Preparação do MFA: carregar apenas quando o fluxo completo for habilitado.
+let estadoMfa;
+async function prepararEstadoMfa(){if(!estadoMfa){const {criarEstadoMfa}=await import('/mfa-interface-state.js');estadoMfa=criarEstadoMfa()}return estadoMfa}
+function limparEstadoMfa(){estadoMfa?.cancelar();$('mfaForm').reset()}
+$('mfaCancel').addEventListener('click',limparEstadoMfa);
+window.addEventListener('pagehide',limparEstadoMfa);
 function moeda(v){const cents=BigInt(v);const abs=cents<0n?-cents:cents;return (cents<0n?'-':'')+'R$\u00a0'+(abs/100n).toLocaleString('pt-BR')+','+String(abs%100n).padStart(2,'0')}
 
 async function api(path,options={}){const r=await fetch('/api/'+path,{cache:'no-store',...options});const data=await r.json();if(!r.ok)throw new Error(data.erro||'Falha na operação');return data}
