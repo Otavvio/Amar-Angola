@@ -6,7 +6,7 @@ async function api(path,options={}){const r=await fetch('/api/'+path,{cache:'no-
 function show(logado){$('login').hidden=logado;$('dashboard').hidden=!logado}
 async function refresh(){const s=await api('session');show(s.logado)}
 async function run(button,fn){const paginacao=['anterior','proxima','galeriaAnterior','galeriaProxima'].includes(button.id);let falhou=false;button.disabled=true;status.textContent='';try{await fn()}catch(e){falhou=true;status.textContent=e.message;try{if(!(await api('session')).logado)show(false)}catch{show(false)}}finally{if(!paginacao||falhou)button.disabled=false}}
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;const body=JSON.stringify(Object.fromEntries(new FormData(f)));f.elements.password.value='';run(f.querySelector('button'),async()=>{await api('login',{method:'POST',headers:{'Content-Type':'application/json'},body});await refresh()})});
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;const body=JSON.stringify(Object.fromEntries(new FormData(f)));f.elements.password.value='';run(f.querySelector('button'),async()=>{const result=await api('login',{method:'POST',headers:{'Content-Type':'application/json'},body});if(result.mfa_required===true){show(false);status.textContent='Esta conta exige segundo fator. A validação MFA ainda está indisponível nesta versão. Nenhuma sessão foi iniciada.';return}await refresh()})});
 $('logout').addEventListener('click',()=>run($('logout'),async()=>{await api('logout',{method:'POST'});show(false);status.textContent='Sessão encerrada.'}));
 refresh().catch(()=>{show(false);status.textContent='Não foi possível verificar a sessão.'});
 
