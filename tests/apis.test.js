@@ -2,9 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {validarEntradaMfa} from '../lib/mfa-validacao.js';
 async function load(path,session=null,db=null){
  const read=async p=>(await readFile(new URL('../'+p,import.meta.url),'utf8')).replace(/^import .*;\s*$/gm,'').replace(/export default /g,'').replace(/export /g,'');
- const c=vm.createContext({process:{env:{NODE_ENV:'production',GALLERY_ENABLED:'false'}},verificarSessao:async()=>session,supabaseAdmin:db??new Proxy({},{get(){throw Error('Banco não deveria ser acessado')}}),console:{error(){}}});
+ const c=vm.createContext({validarEntradaMfa,process:{env:{NODE_ENV:'production',GALLERY_ENABLED:'false'}},verificarSessao:async()=>session,supabaseAdmin:db??new Proxy({},{get(){throw Error('Banco não deveria ser acessado')}}),console:{error(){}}});
  vm.runInContext(await read('lib/security.js'),c);vm.runInContext(await read(path),c);
  return async(method,query={},body={},headers={origin:'https://example.test',host:'example.test'})=>{
  const res={code:0,headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(v){this.body=v;return this}};
@@ -45,4 +46,14 @@ for(const method of ['PATCH','DELETE']){
  test('galeria individual '+method+' exige sessão',async()=>assert.equal((await (await load('api/gallery/[id].js'))(method,{id:'00000000-0000-4000-8000-000000000001'})).code,401));
  test('galeria individual '+method+' rejeita origem externa',async()=>assert.equal((await (await load('api/gallery/[id].js',{adminId:'test'}))(method,{}, {},{origin:'https://other.test',host:'example.test'})).code,403));
  test('galeria individual '+method+' rejeita identificador inválido',async()=>assert.equal((await (await load('api/gallery/[id].js',{adminId:'test'}))(method,{id:'invalid'})).code,400));
+}
+
+const mfaBody={challenge:'a'.repeat(64),code:'012345'};
+for(const [name,method,body,headers,expected] of [
+ ['método GET','GET',mfaBody,undefined,405],
+ ['origem externa','POST',mfaBody,{origin:'https://other.test',host:'example.test'},403],
+ ['entrada inválida','POST',{...mfaBody,code:123456},undefined,400],
+ ['validação indisponível','POST',mfaBody,undefined,503]
+]){
+ test('MFA '+name+' não emite sessão',async()=>{const r=await (await load('api/mfa/validar.js'))(method,{},body,headers);assert.equal(r.code,expected);assert.equal(r.headers['Cache-Control'],'no-store');assert.equal(r.headers['Set-Cookie'],undefined)});
 }
