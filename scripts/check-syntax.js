@@ -1,6 +1,9 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { LIMITE_FUNCOES, verificarOrcamentoFuncoes } from './check-funcoes.js';
+const rotas = verificarOrcamentoFuncoes('api');
+console.log('Orçamento de funções em api/: ' + rotas.length + '/' + LIMITE_FUNCOES);
 function check(dir) {
   for (const entry of readdirSync(dir,{withFileTypes:true})) {
     if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
