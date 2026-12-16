@@ -9,7 +9,7 @@ const config = {host:'127.0.0.1',port:55432,user:'aa_teste',database:'postgres',
 const clients=[];
 async function connect(database='postgres') { const c=new pg.Client({...config,database}); await c.connect(); clients.push(c); return c; }
 const scalar=async (c,sql,args=[])=>Object.values((await c.query(sql,args)).rows[0])[0];
-const sequence=['schema','financeiro','cancelar-movimentacao','encerrar-apadrinhamento','encerramento-contribuicoes-canceladas','auditoria-financeira','galeria-autorizacoes','auditoria-galeria','auditoria-galeria-envio-exclusao','indices-auditoria','relatorios-semestrais','relatorios-idempotencia','relatorios-apadrinhamentos-mensais','sessao-inatividade','mfa-estrutura','mfa-desafios','mfa-consumo-passo','mfa-consumo-recuperacao','mfa-finalizar-totp','mfa-criar-sessao-totp','mfa-limpeza-desafios'];
+const sequence=['schema','financeiro','cancelar-movimentacao','encerrar-apadrinhamento','encerramento-contribuicoes-canceladas','auditoria-financeira','galeria-autorizacoes','auditoria-galeria','auditoria-galeria-envio-exclusao','indices-auditoria','relatorios-semestrais','relatorios-idempotencia','relatorios-apadrinhamentos-mensais','sessao-inatividade','mfa-estrutura','mfa-desafios','mfa-consumo-passo','mfa-consumo-recuperacao','mfa-finalizar-totp','mfa-criar-sessao-totp','mfa-limpeza-desafios','mfa-serializacao-sessoes-proposta'];
 let n=0;
 try {
  const control=await connect();
@@ -99,5 +99,46 @@ try {
   assert.equal(await scalar(setup,'select consumed_at from public.admin_mfa_challenges where token_hash=$1',[expHash]),null);
   console.log('PASS concorrência: expiração do desafio durante espera (bloqueio observado, sem consumo)'); n++;
  }finally{await a.query('ROLLBACK').catch(()=>{});if(pendingExpiry)await pendingExpiry;}
+
+ // Proposta de serialização: login antigo versus ativação, em ambas as ordens.
+ const addDisabled=async()=>{const id=randomUUID();await setup.query("insert into public.admins(id,username,password_hash) values($1,$2,'SINTETICO')",[id,'SINTETICO-'+id]);await setup.query("insert into public.admin_mfa(admin_id,secret_encrypted) values($1,repeat('x',64))",[id]);return id;};
+ const activation=(c,id)=>scalar(c,'update public.admin_mfa set enabled_at=clock_timestamp() where admin_id=$1 returning true',[id]);
+ const oldLogin=(c,id)=>scalar(c,"insert into public.admin_sessions(admin_id,expires_at) values($1,clock_timestamp()+interval '8 hours') returning true",[id]);
+ const old1=await addDisabled();
+ await race('ativação antes do login convencional antigo',c=>activation(c,old1),c=>oldLogin(c,old1),true,null,'23514');
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where admin_id=$1',[old1]),0);
+ const old2=await addDisabled();
+ await race('login convencional antigo antes da ativação',c=>oldLogin(c,old2),c=>activation(c,old2),true,true);
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where admin_id=$1 and revoked_at is null',[old2]),0);
+ // A ausência de registro MFA também não abre uma janela ao INSERT de fator ativo.
+ const old3=randomUUID();
+ await setup.query("insert into public.admins(id,username,password_hash) values($1,$2,'SINTETICO')",[old3,'SINTETICO-'+old3]);
+ await race('criação do fator ativo antes do login antigo',c=>scalar(c,"insert into public.admin_mfa(admin_id,secret_encrypted,enabled_at) values($1,repeat('x',64),clock_timestamp()) returning true",[old3]),c=>oldLogin(c,old3),true,null,'23514');
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where admin_id=$1',[old3]),0);
+ // Sessão de MFA já emitida deve ser revogada na alteração do fator.
+ const active=await addMfa(), hh='f'.repeat(64);
+ await setup.query('insert into public.admin_mfa_challenges(token_hash,admin_id) values($1,$2)',[hh,active]);
+ assert.equal(await callMfa(a,hh,active,await step()),true);
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where admin_id=$1 and mfa_challenge_hash=$2 and revoked_at is null',[active,hh]),1);
+ await setup.query("update public.admin_mfa set secret_encrypted=repeat('y',64) where admin_id=$1",[active]);
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where admin_id=$1 and revoked_at is null',[active]),0);
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_mfa_challenges where admin_id=$1',[active]),0);
+ console.log('PASS proposta: mudança de segredo revoga sessão e desafios');
+
+ // Vínculo de conta, consumo e unicidade da sessão vinculada ao desafio.
+ const proof=await addMfa(), other=await addMfa(), ph='1'.repeat(64);
+ await setup.query('insert into public.admin_mfa_challenges(token_hash,admin_id) values($1,$2)',[ph,proof]);
+ const proofInsert=(c,id,hash)=>c.query("insert into public.admin_sessions(admin_id,expires_at,mfa_challenge_hash) values($1,clock_timestamp()+interval '8 hours',$2)",[id,hash]);
+ await assert.rejects(()=>proofInsert(a,proof,ph),e=>e.code==='23514');
+ assert.equal(await callMfa(a,ph,proof,await step()),true);
+ await assert.rejects(()=>proofInsert(a,proof,ph),e=>e.code==='23505');
+ await assert.rejects(()=>proofInsert(a,other,ph),e=>e.code==='23514');
+ await assert.rejects(()=>proofInsert(a,admin,ph),e=>e.code==='23514');
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where mfa_challenge_hash=$1',[ph]),1);
+ console.log('PASS proposta: desafio não consumido, de outra conta, repetido ou sem fator ativo bloqueado');
+ await a.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+ try{await assert.rejects(()=>oldLogin(a,admin),e=>e.code==='25001');}
+ finally{await a.query('ROLLBACK');}
+ console.log('PASS proposta: isolamento não homologado rejeitado');
  console.log('TOTAL concorrência:',n,'aprovados');
 } finally {for(const c of clients.reverse()) await c.end().catch(()=>{});}
