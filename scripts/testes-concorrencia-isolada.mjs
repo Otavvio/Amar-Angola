@@ -72,5 +72,32 @@ try {
  await setup.query('insert into public.admin_mfa_recovery(admin_id,code_hash) values($1,$2)',[a2,h4]);
  const recovery=c=>scalar(c,'select public.consumir_codigo_mfa($1,$2)',[a2,h4]);
  await race('código MFA de recuperação de uso único',recovery,recovery,true,false);
+
+ // Revogacao simultanea com uma verificacao de sessao em andamento.
+ const sid=await scalar(setup,"insert into public.admin_sessions(admin_id,expires_at) values($1,clock_timestamp()+interval '1 hour') returning id",[admin]);
+ await race('revogação antes da validação simultânea',c=>scalar(c,'update public.admin_sessions set revoked_at=clock_timestamp() where id=$1 returning true',[sid]),c=>scalar(c,'select public.validar_sessao_ativa($1,$2)',[sid,admin]),true,false);
+ // Expiração durante espera de lock: não consumir passo/desafio nem emitir sessão.
+ const expAdmin=await addMfa(),expHash='e'.repeat(64);
+ await setup.query("insert into public.admin_mfa_challenges(token_hash,admin_id,created_at,expires_at) values($1,$2,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '2 seconds')",[expHash,expAdmin]);
+ const expStep=await step();
+ await a.query('BEGIN');
+ let pendingExpiry;
+ try{
+  await scalar(a,'select true from public.admin_mfa_challenges where token_hash=$1 for update',[expHash]);
+  pendingExpiry=callMfa(b,expHash,expAdmin,expStep).then(value=>({value}),e=>({code:e.code}));
+  let blocked=false;
+  for(let i=0;i<60;i++){if(await scalar(setup,'select $1::int=ANY(pg_blocking_pids($2::int))',[pidA,pidB])){blocked=true;break;} await sleep(20);}
+  assert.equal(blocked,true,'espera pelo desafio não observada');
+  let expired=false;
+  for(let i=0;i<100;i++){if(await scalar(setup,'select expires_at<=clock_timestamp() from public.admin_mfa_challenges where token_hash=$1',[expHash])){expired=true;break;} await sleep(25);}
+  assert.equal(expired,true,'desafio não expirou');
+  await a.query('COMMIT');
+  const result=await pendingExpiry;
+  assert.ok(result.value===false||result.code==='P0001','expiração precisa impedir sessão');
+  assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where admin_id=$1',[expAdmin]),0);
+  assert.equal(await scalar(setup,'select last_used_step from public.admin_mfa where admin_id=$1',[expAdmin]),null);
+  assert.equal(await scalar(setup,'select consumed_at from public.admin_mfa_challenges where token_hash=$1',[expHash]),null);
+  console.log('PASS concorrência: expiração do desafio durante espera (bloqueio observado, sem consumo)'); n++;
+ }finally{await a.query('ROLLBACK').catch(()=>{});if(pendingExpiry)await pendingExpiry;}
  console.log('TOTAL concorrência:',n,'aprovados');
 } finally {for(const c of clients.reverse()) await c.end().catch(()=>{});}
