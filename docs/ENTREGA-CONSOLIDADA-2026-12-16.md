@@ -40,3 +40,5 @@ Site institucional responsivo, política provisória, acesso administrativo, set
 - [Pendências jurídicas](JURIDICO-LANCAMENTO.md)
 
 Parecer: apto à continuidade de homologação restrita, não liberado para produção. Sem garantia absoluta de segurança ou SLA aprovado. Não foi alterado o banco, plano, credenciais ou publicação.
+
+Nota de CI: o preview 82ba55f571c24c2683267e1bc08b96863b7d3ae1 foi rejeitado antes do build por limite de 256 caracteres de buildCommand. A correção transfere a lista completa de testes para npm test, sem reduzir cobertura nem criar funções.
