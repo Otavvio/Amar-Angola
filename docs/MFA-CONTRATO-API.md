@@ -20,3 +20,6 @@ Protótipo isolado em `lib/mfa-fluxo-isolado.js`: recebe dependências privadas 
 
 
 Camada de resposta proposta (não conectada): `prepararRespostaMfaIsolada` retorna status, cabeçalhos e corpo. Apenas 200 inclui Set-Cookie e JSON {ok:true}; erros não incluem cookie ou SID. Origem HTTPS explícita, IP de infraestrutura confiável, limites, assinatura pós-commit, auditoria obrigatória e nova conferência da sessão. Em falha de pós-commit com SID conhecido, tentar revogar por SID/conta; se falhar, emitir evento fixo sem dados sensíveis e não afirmar revogação. Em falha ambígua sem SID, não repetir RPC. Janela entre verificação final e recebimento do cookie não substitui validação de sessão a cada requisição.
+
+
+Cadastro proposto isolado: início exige sessão válida e reautenticação por senha no backend (ainda não conectado), retorna token e URI em resposta no-store após sucesso da RPC; confirmação usa mesma sessão/token, decifra segredo, verifica TOTP, e submete cifra, passo e hashes de dez códigos em transação. Somente após commit confirmado retorna códigos e exige novo login. Não repetir automaticamente em resultado ambíguo; preparar recuperação assistida. Nunca armazenar URI/códigos em log ou storage persistente do navegador. Nenhuma rota ativa nesta revisão.
