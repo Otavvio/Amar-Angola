@@ -2,7 +2,7 @@
 -- Não executar no Supabase ativo. Todos os dados fictícios são revertidos.
 BEGIN;
 SET LOCAL log_min_messages=notice;
-DO $ BEGIN
+DO $$ BEGIN
  IF current_database() !~ '^amar_angola_teste_[a-z0-9_]+$' THEN
   RAISE EXCEPTION 'Banco de teste isolado obrigatório';
  END IF;
@@ -102,3 +102,4 @@ DO $$ BEGIN
 END $$;
 ROLLBACK;
 SELECT count(*) AS administradores_restantes FROM public.admins;
+

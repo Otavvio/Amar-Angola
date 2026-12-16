@@ -1,0 +1,76 @@
+// Banco e credenciais exclusivamente sintéticos. Execute em cluster descartável.
+import pg from 'pg';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+const db = 'amar_angola_teste_concorrencia';
+const config = {host:'127.0.0.1',port:55432,user:'aa_teste',database:'postgres',ssl:false,connectionTimeoutMillis:3000,statement_timeout:5000,password:'sintetico-local'};
+const clients=[];
+async function connect(database='postgres') { const c=new pg.Client({...config,database}); await c.connect(); clients.push(c); return c; }
+const scalar=async (c,sql,args=[])=>Object.values((await c.query(sql,args)).rows[0])[0];
+const sequence=['schema','financeiro','cancelar-movimentacao','encerrar-apadrinhamento','encerramento-contribuicoes-canceladas','auditoria-financeira','galeria-autorizacoes','auditoria-galeria','auditoria-galeria-envio-exclusao','indices-auditoria','relatorios-semestrais','relatorios-idempotencia','relatorios-apadrinhamentos-mensais','sessao-inatividade','mfa-estrutura','mfa-desafios','mfa-consumo-passo','mfa-consumo-recuperacao','mfa-finalizar-totp','mfa-criar-sessao-totp','mfa-limpeza-desafios'];
+let n=0;
+try {
+ const control=await connect();
+ assert.equal(await scalar(control,"select current_setting('cluster_name')"),'amar_angola_isolado');
+ assert.equal(await scalar(control,'select current_user'),'aa_teste');
+ assert.equal(await scalar(control,'select inet_server_addr()::text'),'127.0.0.1/32');
+ assert.equal(await scalar(control,'select count(*)::int from pg_database where datname=$1',[db]),0,'banco deve ser novo');
+ await control.query('CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;');
+ await control.query('CREATE DATABASE '+db);
+ const setup=await connect(db), a=await connect(db), b=await connect(db);
+ await setup.query("CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY, public boolean, file_size_limit bigint, allowed_mime_types text[]); CREATE TABLE storage.objects(bucket_id text,name text); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; INSERT INTO storage.buckets VALUES('galeria',false,5242880,ARRAY['image/jpeg','image/png','image/webp']);");
+ for(const name of sequence) await setup.query(await readFile(new URL('../sql/'+name+'.sql',import.meta.url),'utf8'));
+ console.log('DDL aplicado:',sequence.length);
+ const notices=[]; setup.on('notice',m=>notices.push(m.message));
+ await setup.query(await readFile(new URL('./testes-postgres-isolado.sql',import.meta.url),'utf8'));
+ assert.equal(notices.filter(m=>m.startsWith('PASS:')).length,14);
+ assert.equal(await scalar(setup,'select count(*)::int from public.admins'),0);
+ console.log('14 grupos SQL de regressão aprovados');
+ await a.query('SET ROLE service_role'); await b.query('SET ROLE service_role');
+ const pidA=await scalar(a,'select pg_backend_pid()'), pidB=await scalar(b,'select pg_backend_pid()'); assert.notEqual(pidA,pidB);
+ // Mantém a primeira transação aberta e confirma a espera real pelo lock da segunda.
+ async function race(name, first, second, expectedA, expectedB, errorCode=null){
+  await a.query('BEGIN');
+  let pending;
+  try {
+   const one=await first(a); assert.equal(one,expectedA);
+   pending=second(b).then(value=>({value}),e=>({code:e.code}));
+   let blocked=false;
+   for(let i=0;i<60;i++){ if(await scalar(setup,'select $1::int = ANY(pg_blocking_pids($2::int))',[pidA,pidB])){blocked=true;break;} await sleep(20); }
+   assert.equal(blocked,true,'segundo backend não aguardou bloqueio');
+   await a.query('COMMIT');
+   const result=await pending;
+   if(errorCode) assert.equal(result.code,errorCode); else assert.deepEqual(result,{value:expectedB});
+   console.log('PASS concorrência:',name,'(bloqueio observado)'); n++;
+  } finally {await a.query('ROLLBACK').catch(()=>{}); if(pending) await pending;}
+ }
+ const admin=randomUUID(); await setup.query("insert into public.admins(id,username,password_hash) values($1,'SINTETICO','SINTETICO')",[admin]);
+ const m=randomUUID(); await setup.query("insert into public.movimentacoes(id,tipo,valor,data,descricao,created_by) values($1,'doacao',100,'2025-01-01','SINTETICO',$2)",[m,admin]);
+ const cancel=c=>scalar(c,"select public.cancelar_movimentacao($1,'SINTETICO',$2)",[m,admin]);
+ await race('cancelamento duplicado',cancel,cancel,true,false);
+ assert.equal(await scalar(setup,"select count(*)::int from public.audit_logs where acao='cancelar' and recurso_id=$1",[m]),1);
+ const makeLink=async()=>{const v=randomUUID();await setup.query("insert into public.apadrinhamentos(id,referencia,inicio,created_by) values($1,'SINTETICO','2025-01-01',$2)",[v,admin]);return v;};
+ const contribution=(c,v)=>scalar(c,"insert into public.movimentacoes(tipo,valor,data,descricao,created_by,apadrinhamento_id) values('apadrinhamento',10,'2025-03-01','SINTETICO',$1,$2) returning true",[admin,v]);
+ const close=(c,v)=>scalar(c,"select public.encerrar_apadrinhamento($1,'2025-02-01','SINTETICO',$2)",[v,admin]);
+ const v1=await makeLink(); await race('encerramento antes da contribuição futura',c=>close(c,v1),c=>contribution(c,v1),true,null,'23514');
+ const v2=await makeLink(); await race('contribuição futura antes do encerramento',c=>contribution(c,v2),c=>close(c,v2),true,false);
+ const report=(c,id)=>scalar(c,"select public.consolidar_semestre(2025,1,'SINTETICO',$1,$2)",[admin,id]);
+ const r1=randomUUID(); await race('relatório com identificador idêntico',c=>report(c,r1),c=>report(c,r1),r1,r1);
+ const r2=randomUUID(),r3=randomUUID(); await race('relatórios do mesmo semestre com IDs distintos',c=>report(c,r2),c=>report(c,r3),r2,r3);
+ assert.deepEqual((await setup.query('select versao from public.relatorios_semestrais order by versao')).rows.map(r=>r.versao),[1,2,3]);
+ assert.equal(await scalar(setup,"select count(*)::int from public.audit_logs where acao='consolidar'"),3);
+ const addMfa=async()=>{const id=randomUUID();await setup.query("insert into public.admins(id,username,password_hash) values($1,$2,'SINTETICO')",[id,'SINTETICO-'+id]);await setup.query("insert into public.admin_mfa(admin_id,secret_encrypted,enabled_at) values($1,repeat('x',64),clock_timestamp())",[id]); return id;};
+ const a1=await addMfa(),a2=await addMfa(); const h1='a'.repeat(64),h2='b'.repeat(64),h3='c'.repeat(64),h4='d'.repeat(64);
+ for(const [h,id] of [[h1,a1],[h2,a2],[h3,a2]]) await setup.query('insert into public.admin_mfa_challenges(token_hash,admin_id) values($1,$2)',[h,id]);
+ const step=()=>scalar(setup,'select floor(extract(epoch from clock_timestamp())/30)::bigint');
+ const callMfa=(c,h,id,s)=>scalar(c,'select public.criar_sessao_totp($1,$2,$3) is not null',[h,id,s]);
+ let s=await step(); await race('MFA mesmo desafio',c=>callMfa(c,h1,a1,s),c=>callMfa(c,h1,a1,s),true,false);
+ s=await step(); await race('MFA desafios diferentes com mesmo passo',c=>callMfa(c,h2,a2,s),c=>callMfa(c,h3,a2,s),true,false);
+ assert.equal(await scalar(setup,'select count(*)::int from public.admin_sessions where admin_id in ($1,$2)',[a1,a2]),2);
+ await setup.query('insert into public.admin_mfa_recovery(admin_id,code_hash) values($1,$2)',[a2,h4]);
+ const recovery=c=>scalar(c,'select public.consumir_codigo_mfa($1,$2)',[a2,h4]);
+ await race('código MFA de recuperação de uso único',recovery,recovery,true,false);
+ console.log('TOTAL concorrência:',n,'aprovados');
+} finally {for(const c of clients.reverse()) await c.end().catch(()=>{});}

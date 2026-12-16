@@ -20,3 +20,24 @@ São 21 arquivos SQL de DDL, todos executados sem erro local. Os arquivos propos
 
 ## Bloqueios de entrega
 Conector Supabase apresentou 28P01 nas rodadas anteriores. O roteiro comprova comportamento do schema reconstruído, não o estado remoto nem restauração de backup real. Testes simultâneos, integridade do banco ativo, Storage real, backup/restore, revisão jurídica e homologação manual permanecem pendentes. Não publicar, não contratar plano, não ativar MFA, doações, galeria ou contador.
+
+## Segunda rodada — concorrência real em TCP loopback
+Referência 774b5d70909bd7b5f253d2f8768b7d5d6f75e619. PostgreSQL 17.12 descartável com rede restrita a 127.0.0.1 e sockets Unix desabilitados, cliente pg@8.16.3 em diretório de teste separado. O delimitador inicial incorreto `DO $ BEGIN` foi corrigido para `DO $$ BEGIN`; 21 DDL e 14 grupos de regressão foram reexecutados com sucesso, zero administradores após rollback. Não se presume que a revisão anterior do roteiro pudesse ser executada sem essa correção.
+
+O script `scripts/testes-concorrencia-isolada.mjs` abre duas conexões operacionais e uma observadora, confirma PIDs distintos, mantém a primeira transação aberta e exige `pg_blocking_pids` indicar bloqueio da segunda antes de liberar o commit. Usa somente dados fictícios e não acessa Supabase. Oito cenários aprovados:
+
+| Cenário | Resultado |
+|---|---|
+| Cancelamento duplicado | Um sucesso, uma rejeição e uma auditoria |
+| Encerramento antes da contribuição futura | Contribuição rejeitada (23514) |
+| Contribuição futura antes do encerramento | Encerramento rejeitado |
+| Relatório com mesmo UUID | Mesmo UUID, sem duplicação |
+| Relatórios simultâneos com UUIDs distintos | Versões consecutivas 1, 2, 3 no conjunto |
+| MFA mesmo desafio | Uma sessão |
+| MFA desafios distintos com mesmo passo | Uma sessão |
+| Código de recuperação MFA | Consumo único |
+
+### Reproduzir com PostgreSQL local
+Em uma cópia descartável do repositório, instalar somente nesse diretório o cliente de teste `npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3`. Não adicionar ao aplicativo nem ao deploy. Preparar um cluster novo PostgreSQL 17, isolado de serviços externos, com superusuário exclusivamente fictício aa_teste; escutar apenas 127.0.0.1:55432, desabilitar sockets Unix quando necessário e definir cluster_name=amar_angola_isolado. Nunca reutilizar cluster com dados reais, túnel ou porta encaminhada. A autenticação trust usada nesta instância efêmera só é aceitável em ambiente isolado e descartável, não em estação compartilhada nem produção. O script rejeita cluster sem marcador, usuário/endereço divergentes e banco já existente; cria banco e roles de teste, aplica DDL e executa os testes. Executar `node scripts/testes-concorrencia-isolada.mjs`. Encerrar e eliminar o cluster descartável após o teste; não conectar o app real.
+
+A execução comprovou o recorte SQL, não ativação concorrente de MFA com login convencional, expiração durante espera, fluxo criptográfico, concorrência via HTTP nem comportamento remoto. Não constitui cópia real ou restauração de backup. Acesso Supabase, Storage real, backup/restore e homologação manual ainda pendentes.
