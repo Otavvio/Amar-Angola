@@ -15,3 +15,7 @@ Preferir biblioteca TOTP mantida e auditada, RFC 6238, códigos de seis dígitos
 
 ## Estado atualizado — 09/12/2026
 Estrutura SQL, criptografia AES-GCM, geração de recuperação, desafios e bloqueio inicial de sessão implementados. TOTP, endpoint de segundo fator, interface, chave de ambiente, concorrência e ativação pendentes. Não ativar contas. Última suíte confirmada: 70 testes.
+
+
+## Validação criptográfica isolada — 16/12/2026
+`lib/mfa-totp.js` usa OTPAuth 9.6.0 fixado no lockfile, SHA1, seis dígitos e período de 30 s, com janela de ±1 passo. Aceita apenas Base32 canônico sem padding com pelo menos 16 bytes; o relógio deve ser fornecido pelo servidor. Retorna o passo absoluto (inclusive zero) ou null, não uma sessão. 13 testes locais aprovados: seis vetores RFC 6238 adaptados para seis dígitos, fronteiras, expiração, formato, conta distinta e decifragem sintética vinculada à conta. npm audit sem vulnerabilidades conhecidas. A biblioteca não garante consumo único: a RPC de consumo atômico deve verificar desafio, passo e revogação. Sem integração ao handler, configuração de chave real ou ativação MFA. Proposta de serialização SQL permanece sem aplicação remota.

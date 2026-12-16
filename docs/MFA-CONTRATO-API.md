@@ -11,3 +11,6 @@ Interface: manter desafio somente em memória, limpar ao cancelar/recarregar ou 
 Recuperação e cadastro terão contratos próprios; exigir reautenticação, revogação de sessões e consumo atômico. Não ativar formulário de produção antes do endpoint, chave, testes concorrentes e isolamento de previews antigos.
 
 Aceitação: código válido, inválido, expirado, replay, concorrência, falha Redis/banco, origem externa, sessão ausente antes do segundo fator e revogação. Testes com dados sintéticos em ambiente isolado.
+
+
+Atualização 16/12/2026: a função isolada `validarPassoTotp(segredo, codigo, timestampMs)` retorna passo absoluto ou null, com janela ±1. O servidor deve fornecer seu próprio relógio; se null, rejeitar. A RPC transacional deverá validar o passo e impedir replay mesmo sob concorrência. Não usar este helper isoladamente como autorização. Não há integração ao endpoint nem ativação nesta revisão.
