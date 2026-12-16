@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,unlink,symlink,rm} from 'node:fs/promises';
+import {mkdtemp,writeFile,unlink,symlink,rm,mkdir,readFile,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -42,3 +42,64 @@ for(const [nome,aceitar] of cases){
   }finally{await rm(dir,{recursive:true,force:true});}
  });
 }
+
+const restore=fileURLToPath(new URL('../scripts/restaurar-backup-galeria-local.mjs',import.meta.url));
+async function fixture(t,paths=['sintetico/a.webp','sintetico/sub/b.webp']){
+ const parent=await mkdtemp(join(tmpdir(),'amar-restauracao-'));
+ t.after(()=>rm(parent,{recursive:true,force:true}));
+ const source=join(parent,'origem');await mkdir(source);
+ const items=[];
+ for(const path of paths){
+  const data=Buffer.from('sintetico:'+path), file=hash(path)+'.bin';
+  await writeFile(join(source,file),data);
+  items.push({path,file,bytes:data.length,sha256:hash(data)});
+ }
+ await writeFile(join(source,'manifesto.json'),JSON.stringify({bucket:'galeria',count:items.length,items}));
+ return {parent,source,items};
+}
+function runRestore(source,parent,confirm='SOMENTE-DADOS-SINTETICOS'){
+ const r=spawnSync(process.execPath,[restore,source,parent,confirm],{encoding:'utf8',timeout:10000});
+ assert.ifError(r.error);return r;
+}
+test('recuperação local preserva caminhos e bytes de dois objetos',async t=>{
+ const {parent,source,items}=await fixture(t);
+ const r=runRestore(source,parent);
+ assert.equal(r.status,0,r.stderr);
+ const out=JSON.parse(r.stdout);assert.equal(out.objetos,2);
+ for(const i of items)assert.equal(hash(await readFile(join(out.destino,i.path))),i.sha256);
+});
+test('recuperação local de backup vazio',async t=>{
+ const {parent,source}=await fixture(t,[]);
+ const r=runRestore(source,parent);assert.equal(r.status,0,r.stderr);
+ assert.deepEqual(await readdir(JSON.parse(r.stdout).destino),[]);
+});
+for(const [nome,paths] of [
+ ['travessia',['../fora.webp']],['chave absoluta',['/fora.webp']],['barra invertida',['a\\b.webp']],
+ ['nome reservado Windows',['CON.webp']],['colisão case-insensitive',['a.webp','A.webp']],
+ ['colisão objeto/pasta',['a','a/b.webp']],['colisão pasta/objeto',['a/b.webp','a']],['colisão de diretórios por caixa',['a/b.webp','A/c.webp']]
+]){
+ test('recuperação rejeita '+nome,async t=>{
+  const {source,parent}=await fixture(t,paths);
+  assert.equal(runRestore(source,parent).status,1);
+  assert.deepEqual(await readdir(parent),['origem']);
+ });
+}
+test('recuperação rejeita arquivo corrompido sem criar destino',async t=>{
+ const {source,parent,items}=await fixture(t);
+ await writeFile(join(source,items[0].file),'adulterado');
+ assert.equal(runRestore(source,parent).status,1);
+ assert.deepEqual(await readdir(parent),['origem']);
+});
+test('recuperação exige confirmação explícita e destino separado',async t=>{
+ const {source,parent}=await fixture(t);
+ assert.equal(runRestore(source,parent,'nao').status,1);
+ assert.equal(runRestore(source,source).status,1);
+ assert.deepEqual(await readdir(parent),['origem']);
+});
+
+test('backup legado preserva chave original mas ensaio local exige revisão',async t=>{
+ const {source,parent}=await fixture(t,['foto antiga.webp']);
+ assert.equal(spawnSync(process.execPath,[validator,source],{encoding:'utf8'}).status,0);
+ assert.equal(runRestore(source,parent).status,1);
+ assert.deepEqual(await readdir(parent),['origem']);
+});

@@ -30,3 +30,6 @@ Inventário somente leitura: 1 administrador, 9 sessões, 32 auditorias, 3 movim
 
 ## Inventário atualizado — 09/12/2026
 Incluir admin_mfa, admin_mfa_recovery e admin_mfa_challenges no inventário de onze tabelas. Preservar chave MFA separadamente em cofre autorizado quando configurada. Na recuperação invalidar sessões e desafios temporários; preservar consumo de códigos e avaliar revogação dos fatores. Backup real e restauração isolada ainda pendentes.
+
+## Ensaio de recuperação local — 16/12/2026
+Referência f17554c50a706597bd8d5dac928bcf0030f484e8. Validamos 21 testes da galeria, 13 novos (dois objetos aninhados e backup vazio recuperados, rejeição de travessia, chave absoluta, barra invertida, nomes reservados, colisões de arquivos/diretórios e caixa, adulteração, destino inseguro, confirmação ausente e chave legada). Os objetos são sintéticos e tiveram hashes conferidos após cópia. A ferramenta não conecta ao Supabase. O pg_dump/pg_restore e PowerShell não estavam disponíveis no ambiente de execução; não foi realizado dump PostgreSQL, restauração PostgreSQL nem backup de dados reais. A auditoria remota continua pendente. O manifesto comprova integridade da cópia, não autenticidade ou completude da origem. Não considerar esse ensaio como backup real.

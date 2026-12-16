@@ -8,3 +8,8 @@
 6. Registrar resultado, duração e divergências. Não promover ambiente nem sobrescrever produção sem aprovação específica.
 
 A recuperação real permanece pendente. O manifesto não comprova autenticidade nem completude sozinho. Não usar fotografias reais para testes desnecessários.
+
+## Ensaio local com dados sintéticos — 16/12/2026
+O script `scripts/restaurar-backup-galeria-local.mjs` não importa cliente Supabase e não tem upload; valida manifesto, tamanho, SHA-256, chaves portáveis e colisões antes de criar uma pasta nova de recuperação. Não sobrescreve objetos e relê todos os arquivos recuperados para conferir bytes e hashes. Origem, repositório e OneDrive não podem ser destino. Chaves antigas não portáveis permanecem preservadas no manifesto original e exigem revisão antes de recuperar localmente; nunca renomear automaticamente. Limites de validação: 5 MiB por objeto e 16 MiB para o manifesto; cópias maiores precisam de revisão controlada, não devem ser truncadas.
+
+Para reproduzir exclusivamente com objetos fictícios, executar `node --test tests/backup.test.js` (21 testes no total, incluindo 13 novos). Para um ensaio manual já preparado com manifesto sintético válido: `node scripts/restaurar-backup-galeria-local.mjs ORIGEM_SINTETICA PASTA_PAI_EXISTENTE SOMENTE-DADOS-SINTETICOS`. A saída positiva indica destino novo, contagem e conferência local, não restauração no Storage. Em falha durante cópia, a pasta criada pela própria execução é removida. Não utilizar arquivos reais nessa ferramenta de ensaio; o procedimento do Storage real mantém as etapas e autorizações acima.

@@ -25,6 +25,7 @@ async function walk(prefix='',depth=0){
    const {data:blob,error:err}=await bucket.download(path);
    if(err||!blob)throw Error('Falha no download');
    const bytes=Buffer.from(await blob.arrayBuffer());
+   if(bytes.length>5*1024*1024)throw Error('Objeto excede limite do bucket');
    const sha256=createHash('sha256').update(bytes).digest('hex');
    const file=createHash('sha256').update(path).digest('hex')+'.bin';
    await writeFile(join(dest,file),bytes,{flag:'wx',mode:0o600});
