@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "python -m http.server 8000",
+    "dev": "npm run build && python -m http.server 8000 --bind 127.0.0.1 --directory dist",
     "check": "node scripts/check-syntax.js",
     "build": "node -e \"const fs=require('node:fs'); fs.rmSync('dist',{recursive:true,force:true}); fs.mkdirSync('dist'); for(const file of ['index.html','privacidade.html','style.css','institucional.js','admin.html','painel.css','painel.js']) fs.copyFileSync(file,'dist/'+file); fs.copyFileSync('lib/mfa-interface-state.js','dist/mfa-interface-state.js');\""
   },

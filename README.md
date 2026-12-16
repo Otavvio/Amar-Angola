@@ -1,79 +1,41 @@
-# Projeto Amar Angola
+# Amar Angola — site institucional e administração
 
-Site institucional do **Projeto Amar Angola**, uma iniciativa social sediada em Benguela, Angola (desde 2023), que atende mais de 400 crianças em Benguela e Luanda com almoços mensais, bíblias, presentes e apoio via padrinhamento.
+**Estado: homologação restrita em preview protegido. Não publicado oficialmente.**
 
-O site é uma landing page estática de página única (SPA por âncoras), com um painel administrativo simples embutido para atualizar estatísticas e a galeria de fotos.
+Sistema de apoio à iniciativa social Amar Angola, com site institucional e painel administrativo para registro interno de doações, apadrinhamentos, despesas, cancelamentos, relatórios semestrais e galeria privada. Não processa pagamentos nem intermedeia adoções.
 
-## 📁 Estrutura do projeto
+## Código ativo
+- `index.html`, `style.css`, `institucional.js`: site institucional.
+- `admin.html`, `painel.css`, `painel.js`: administração.
+- `privacidade.html`: aviso provisório, sujeito à revisão.
+- `api/`, `lib/`: backend Vercel e lógica de servidor.
+- `sql/`: scripts versionados, não aplicar automaticamente ao banco existente.
+- `scripts/`, `tests/`, `docs/`: operação, testes e evidências.
 
-```
-.
-├── index.html    # Estrutura HTML: seções públicas + painel admin
-├── style.css     # Estilos de todo o site (826 linhas)
-├── script.js     # Comportamento do site público (menu, scroll, modal de envio de fotos)
-└── admin.js      # Lógica do painel administrativo
-```
+Os arquivos antigos `script.js`, `admin.js` e `public/` não fazem parte do build atual e não devem substituir os arquivos ativos.
 
-## 🧩 Seções do site
-
-| Âncora | Seção |
-|---|---|
-| `#sobre` | Sobre o projeto |
-| `#relatos` | Relatos / depoimentos |
-| `#como-ajudar` | Como funciona a doação |
-| `#adocao` | Caminho da adoção em Benguela |
-| `#contato` | Formas de contato / QR code |
-| `#galeria` | Galeria de fotos e vídeos |
-
-A navegação usa scroll suave até essas âncoras, com offset para compensar a navbar fixa, e um menu hambúrguer responsivo (`script.js`).
-
-## 🔐 Painel administrativo em produção
-
-Acessível pelo ícone de admin no cabeçalho, o painel permite, após login:
-
-- Atualizar métricas exibidas no site: **visitas**, **doações** e **total de padrinhos**.
-- Adicionar fotos à galeria pública via backend seguro.
-- Remover fotos previamente publicadas.
-
-Toda a persistência real é feita em **Supabase + Serverless Functions da Vercel**. O login usa sessão JWT em cookie seguro, e o conteúdo não fica mais no navegador em `localStorage`.
-
-> ⚠️ A autenticação agora é server-side, com credenciais criptografadas e proteção por rate limiting. Isso é a versão adequada para produção.
-
-## 📸 Envio de fotos pelo público
-
-Visitantes podem selecionar fotos no modal de contato; o site gera a mensagem e abre o **WhatsApp** para comunicação direta com a equipe.
-
-## 🚀 Como rodar localmente
-
-Use a versão com backend localmente e configure as variáveis em `.env.local`:
+## Desenvolvimento e verificação
 
 ```bash
-npm install
-cp .env.example .env.local
-# edite os valores antes de rodar
-node scripts/criar-admin.js admin "uma-senha-forte-aqui"
-python -m http.server 8000
-```
-
-Para validação rápida do JavaScript:
-
-```bash
+npm ci
 npm run check
+npm run build
+npm run dev
 ```
 
-## 🛠️ Tecnologias usadas
+O último comando serve **apenas dist/** em http://127.0.0.1:8000 para visualização estática. Não executa as APIs, não reproduz autenticação nem deve servir a raiz do repositório. Para integração completa use preview protegido autorizado. A suíte integral é definida em `vercel.json`; não executar testes que alterem a base ativa.
 
-- HTML5 / CSS3
-- JavaScript puro
-- Vercel Serverless Functions
-- Supabase Postgres + Storage
-- Upstash Redis para rate limiting
-- JWT em cookie HttpOnly
-- Google Fonts: `DM Serif Display` e `DM Sans`
-- Integração com WhatsApp via `wa.me`
+## Segurança e operação
+- Supabase Postgres e Storage privado; o bucket **galeria nunca deve ser público**.
+- Backend com cookies HttpOnly, Secure em produção, SameSite Strict, revogação e limitação de tentativas.
+- Redis Upstash para rate limiting. Segredos somente no servidor, nunca em arquivos públicos, argumentos de comandos ou Git.
+- 12 funções Serverless no limite Hobby; não adicionar função independente sem avaliar o limite.
+- Galeria pública, recebimento de doações pelo site, MFA incompleto e contador de visitas permanecem desabilitados.
+- Não promover preview a produção, alterar plano ou domínio sem autorização.
 
-## 📌 Observações
-
-- O projeto foi migrado para a arquitetura de produção.
-- As variáveis de ambiente precisam ser cadastradas em Vercel antes do deploy.
-- O arquivo `.env.local` não deve ser enviado para o Git.
+## Documentação
+- [Entrega consolidada](docs/ENTREGA-CONSOLIDADA-2026-12-16.md)
+- [Manual administrativo](docs/MANUAL-ADMINISTRATIVO.md)
+- [Operação do backend](README-BACKEND.md)
+- [Backup e recuperação](docs/BACKUP-RECUPERACAO.md)
+- [Homologação final](docs/HOMOLOGACAO-FINAL.md)

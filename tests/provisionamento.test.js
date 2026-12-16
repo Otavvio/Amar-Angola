@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {credenciaisValidas,provisionarAdmin} from '../scripts/criar-admin.js';
+const script=fileURLToPath(new URL('../scripts/criar-admin.js',import.meta.url));
+test('provisionamento rejeita argumentos de senha sem consultar banco',()=>{const r=spawnSync(process.execPath,[script,'teste','SINTETICO-NUNCA-USAR'],{encoding:'utf8'});assert.equal(r.status,1);assert.ok(!r.stderr.includes('SINTETICO-NUNCA-USAR'));assert.match(r.stderr,/nunca informe a senha por argumento/)});
+test('provisionamento rejeita entrada não interativa',()=>{const r=spawnSync(process.execPath,[script,'teste'],{input:'senha-sintetica\n',encoding:'utf8'});assert.equal(r.status,1);assert.ok(!r.stdout.includes('senha-sintetica'))});
+test('valida usuário e senha dentro dos limites bcrypt',()=>{assert.equal(credenciaisValidas('teste','x'.repeat(12)),true);for(const [u,p] of [[' teste','x'.repeat(12)],['','x'.repeat(12)],['x'.repeat(101),'x'.repeat(12)],['teste','x'.repeat(11)],['teste','á'.repeat(37)]])assert.equal(credenciaisValidas(u,p),false)});
+test('envia apenas hash para inserir administrador',async()=>{let row;await provisionarAdmin('teste','senha-sintetica',{hash:async(v,c)=>{assert.equal(v,'senha-sintetica');assert.equal(c,12);return 'hash-sintetico'},insert:async v=>{row=v;return {error:null}}});assert.deepEqual(row,{username:'teste',password_hash:'hash-sintetico'})});
+test('credencial inválida não consulta dependências',async()=>{await assert.rejects(()=>provisionarAdmin('teste','curta',{hash(){assert.fail()},insert(){assert.fail()}}),/Credenciais inválidas/)});
+test('falha de hash impede criação',async()=>{await assert.rejects(()=>provisionarAdmin('teste','senha-sintetica',{hash(){throw Error('falha')},insert(){assert.fail()}}),/falha/)});
+test('erro de inserção não revela detalhes do banco',async()=>{await assert.rejects(()=>provisionarAdmin('teste','senha-sintetica',{hash:async()=> 'hash',insert:async()=>({error:{message:'detalhe sensível'}})}),e=>e.message==='Não foi possível criar o administrador')});

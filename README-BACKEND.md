@@ -1,69 +1,32 @@
-# Back-end do Projeto Amar Angola (Vercel + Supabase)
+# Operação técnica — Vercel, Supabase, Upstash
 
-## 1. Criar o projeto no Supabase
-1. Crie um projeto em https://supabase.com.
-2. Vá em **SQL Editor** e rode o conteúdo de `sql/schema.sql`.
-3. Vá em **Storage** e crie um bucket chamado `galeria`, marcado como **público**
-   (assim `getPublicUrl` funciona sem assinatura de URL).
-4. Vá em **Project Settings > API** e anote a `Project URL` e a
-   `service_role key` (não a `anon key` — as funções usam a service role).
+## Ambientes e configuração
+Este projeto já possui infraestrutura configurada. Não recriar projetos, não aplicar SQL em massa, não resetar credenciais e não promover produção para fins de teste. Trabalhar na branch seguranca-lancamento e em preview protegido. Preservar plano gratuito.
 
-## 2. Configurar variáveis de ambiente
-Copie `.env.example` para `.env.local` e preencha os valores. Em produção,
-cadastre as mesmas variáveis em **Vercel > Project Settings >
-Environment Variables**.
+Usar .env.example apenas como modelo sem segredos. As variáveis SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET, UPSTASH_REDIS_REST_URL e UPSTASH_REDIS_REST_TOKEN são exclusivas do backend; os valores reais devem permanecer em armazenamento autorizado e no escopo de ambiente da Vercel correspondente. Não copiar segredos em conversas, logs ou Git. GALLERY_ENABLED e VISITS_ENABLED devem permanecer false ou ausentes durante esta homologação. Não habilitar MFA incompleto.
 
-## 3. Criar o primeiro usuário admin
-Localmente, com as variáveis do Supabase exportadas no terminal:
+## Banco e galeria
+A instalação isolada usa a ordem de SQL documentada em [HOMOLOGACAO-POSTGRES-ISOLADO-2026-12-16.md](docs/HOMOLOGACAO-POSTGRES-ISOLADO-2026-12-16.md). Comparar o catálogo real antes de aplicar qualquer mudança. RLS e privilégios devem negar acesso direto às funções/tabelas administrativas por anon e authenticated. O bucket galeria deve ser **privado**, limite configurado esperado de 5 MiB, somente JPEG/PNG/WebP. Não usar getPublicUrl; a administração usa URL assinada de 300 segundos. O endpoint público permanece bloqueado.
+
+A interface aceita arquivos de até 5 MB (5.000.000 bytes), compacta no navegador e envia JPEG. O backend valida imagem estática de até 2 MiB e 16 megapixels, converte para WebP até 1600 px e remove metadados. Não enviar vídeos ou fotos identificáveis durante testes.
+
+## Administradores
+Somente responsável autorizado, após verificar projeto e necessidade da conta. O script não redefine senhas nem substitui contas.
+
 ```bash
-npm install
-node scripts/criar-admin.js admin "uma-senha-forte-aqui"
+node --env-file=.env.local scripts/criar-admin.js nome_do_usuario
 ```
-Isso grava só o hash da senha na tabela `admins` — a senha em texto puro
-nunca fica salva em lugar nenhum.
 
-## 4. Criar o banco de rate limiting (Upstash)
-1. Crie uma conta gratuita em https://upstash.com e um database Redis.
-2. Em **Details > REST API**, copie `UPSTASH_REDIS_REST_URL` e
-   `UPSTASH_REDIS_REST_TOKEN` para o seu `.env.local`/Vercel.
-   Isso limita `/api/login` a 5 tentativas por minuto por IP.
+Requer terminal interativo e pede senha sem eco, com confirmação, mínimo 12 caracteres e máximo 72 bytes; não aceita senha por argumentos. Criar conta é operação real de banco, não etapa de homologação automática. Não executar contra o banco ativo para testar. O hash bcrypt é gravado, não a senha. A chave service_role jamais pode chegar ao frontend.
 
-## 5. Juntar com o site estático
-Coloque as pastas `api/` e `lib/` na raiz do repositório do site (mesmo
-nível de `index.html`). Substitua o `admin.js` e o `script.js` atuais
-pelos que estão em `public/` neste pacote. `index.html` e `style.css`
-não precisam mudar.
+## Validação
+- npm ci, npm run check, suíte Node indicada em vercel.json e npm run build.
+- npm run dev serve somente dist em loopback, sem backend.
+- Em preview protegido, verificar login/logout, idempotência, histórico, relatório, galeria privada e bloqueios de rotas públicas. Usar dados sintéticos, não alterar dados reais.
+- Limites de login: 5/min por IP e 10/15 min por conta; indisponibilidade de limitador deve impedir login. Sessão de até oito horas e inatividade de até 30 minutos.
+- O limite de doze funções Serverless foi preservado; /api/mfa/validar é reescrita para /api/session e não emite sessão.
 
-## 6. Deploy
-1. Suba o repositório (com `api/`, `lib/`, `index.html`, `style.css`,
-   `script.js`, `admin.js`, `package.json`) para o GitHub.
-2. Importe o repositório na Vercel — ela detecta as funções em `api/`
-   automaticamente, não precisa de configuração extra.
-3. Confirme que as variáveis de ambiente foram cadastradas antes do deploy.
+## Recuperação
+Seguir [BACKUP-RECUPERACAO.md](docs/BACKUP-RECUPERACAO.md) e [RESTAURACAO-ISOLADA.md](docs/RESTAURACAO-ISOLADA.md). Não considerar inventário como backup. A restauração deve ser validada em ambiente isolado e nunca sobre a base ativa.
 
-## 7. Testar
-- Abra o site publicado, clique no ícone de admin e faça login com o
-  usuário criado no passo 3.
-- Atualize doações/padrinhos e confirme que persistem após recarregar a
-  página em outro navegador (prova de que já não é mais `localStorage`).
-- Envie uma foto pela galeria do admin e confira se ela aparece na seção
-  pública `#galeria` para qualquer visitante.
-
-## Já incluído neste pacote
-- **Contagem de visitas**: `POST /api/visit`, chamado automaticamente pelo
-  `script.js` público. Usa a function `incrementar_visitas()` do Postgres
-  (incremento atômico) e um cookie de 30 minutos para não contar
-  recarregamentos repetidos da mesma visita como visitas novas. Isso é
-  mais simples que uma ferramenta de analytics dedicada, mas também mais
-  simples que ela em recursos (sem funil, sem origem de tráfego etc.) —
-  se essas métricas forem importantes no futuro, vale complementar com
-  Plausible ou Google Analytics.
-- **Rate limiting no login**: `/api/login` aceita no máximo 5 tentativas
-  por minuto por IP, usando Upstash Redis (compartilhado entre as
-  instâncias da function, diferente de um contador em memória local).
-
-## Limitações conhecidas / próximos passos
-- Upload vai como base64 dentro do corpo da requisição, limitado a 10MB.
-  Para vídeos maiores, o próximo passo é gerar uma *signed upload URL* do
-  Supabase Storage e fazer o navegador enviar o arquivo direto pro bucket,
-  sem passar pela function.
+O erro 28P01 do conector ainda impede auditoria do banco real. Nenhuma documentação constitui autorização de publicação.

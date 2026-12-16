@@ -1,9 +1,9 @@
 # Amar Angola — Manual de utilização administrativa
-Versão 1.0 — 08/12/2026
+Versão 1.1 — 16/12/2026
 Documento de orientação para homologação restrita. Não constitui autorização de lançamento.
 
 ## 1. Acesso
-Abra https://amar-angola-5uxmr242d-dev-birth.vercel.app/admin.html. Se solicitado, autentique-se primeiro na proteção da Vercel. Informe usuário e senha administrativos. Não compartilhe credenciais. Ao terminar, clique em Sair. Em caso de perda de senha, solicite recuperação ao responsável técnico.
+Abra https://amar-angola-git-seguranca-lancamento-dev-birth.vercel.app/admin.html. Se solicitado, autentique-se primeiro na proteção da Vercel. Informe usuário e senha administrativos. Não compartilhe credenciais. Ao terminar, clique em Sair. Em caso de perda de senha, solicite recuperação ao responsável técnico.
 
 ## 2. Visão geral
 Consulte os cartões de indicadores, o período apresentado e os gráficos de receitas e despesas. Compare os valores com os comprovantes. O saldo é um controle interno, não substitui extrato bancário. O contador de visitas permanece desabilitado.
@@ -24,10 +24,10 @@ Selecione início e fim e clique Consultar. Use Anterior e Próxima para navegar
 Em Histórico, escolha ano e semestre ou período personalizado; consulte e use Imprimir resumo / PDF quando habilitado. Em Relatórios, escolha ano (a partir de 2000) e semestre, consulte versões ou informe motivo para consolidar nova versão de semestre encerrado. Selecione a versão e use Imprimir / PDF. Uma nova versão não substitui silenciosamente as anteriores. Relatório de homologação identificado com aviso não possui validade oficial. Revise comprovantes e totais e obtenha aprovação responsável antes da prestação de contas semestral.
 
 ## 8. Galeria
-Selecione JPEG, PNG ou WebP de até 5 MB. Confira a prévia e confirme autorização adequada para armazenamento privado antes de enviar. Não use imagens reais de crianças durante homologação. Não inclua nomes, documentos ou informações identificáveis nos campos. Edite título, descrição e evento. Para aprovação interna, informe referência da autorização e confirme sua verificação. Aprovação interna não libera publicação pública, atualmente bloqueada. Use ocultar quando necessário e excluir somente após verificar necessidade e retenção. Em caso de aviso de limpeza pendente, comunique o responsável técnico; não repita exclusões indiscriminadamente. Publicação identificável exige autorização escrita e revisão jurídica.
+Selecione JPEG, PNG ou WebP de até 5 MB; o navegador compacta a foto para o envio e pode rejeitar imagens que não consiga compactar. Confira a prévia e confirme autorização adequada para armazenamento privado antes de enviar. Não use imagens reais de crianças durante homologação. Não inclua nomes, documentos ou informações identificáveis nos campos. Edite título, descrição e evento. Para aprovação interna, informe referência da autorização e confirme sua verificação. Aprovação interna não libera publicação pública, atualmente bloqueada. Use ocultar quando necessário e excluir somente após verificar necessidade e retenção. Em caso de aviso de limpeza pendente, comunique o responsável técnico; não repita exclusões indiscriminadamente. Publicação identificável exige autorização escrita e revisão jurídica.
 
 ## 9. Problemas e segurança
-Se a sessão expirar, entre novamente. Se houver erro ou conexão interrompida, anote horário, módulo e mensagem sem incluir senhas ou dados pessoais; confira se a operação foi registrada antes de tentar novamente. Não compartilhe capturas com dados de crianças. Em suspeita de acesso indevido, interrompa operações e avise o responsável técnico. Não altere configurações de infraestrutura.
+Se a sessão expirar (até oito horas ou 30 minutos sem atividade), entre novamente. Se o logout retornar erro, não presuma que a sessão foi revogada; tente novamente quando o serviço estiver disponível e comunique o responsável técnico. Se houver erro ou conexão interrompida, anote horário, módulo e mensagem sem incluir senhas ou dados pessoais; confira se a operação foi registrada antes de tentar novamente. Não compartilhe capturas com dados de crianças. Em suspeita de acesso indevido, interrompa operações e avise o responsável técnico. Não altere configurações de infraestrutura.
 
 ## 10. Rotina
 A cada operação, confira confirmação e histórico; periodicamente concilie comprovantes e saldos. Semestralmente revise e consolide relatórios de períodos encerrados. Backup e recuperação ainda pendentes: não considerar a rotina de cópias validada. Pix, galeria pública e contador permanecem bloqueados. Lançamento oficial depende de homologação final, backup, regularização jurídica e aprovação.

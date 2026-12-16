@@ -1,0 +1,42 @@
+# DevBirth — Amar Angola | Entrega consolidada para homologação
+16/12/2026 — Não equivale a aceite, lançamento ou autorização de operação pública.
+
+## Referência validada antes desta atualização
+Branch seguranca-lancamento, commit 9f37e3f6d501bc5d4d2f84e9860898d1bb4f45c6, preview protegido READY https://amar-angola-e3jx5t9d4-dev-birth.vercel.app/. Versão de trabalho: https://amar-angola-git-seguranca-lancamento-dev-birth.vercel.app/. Verificar o SHA correspondente na Vercel antes da homologação manual. A versão de referência tinha 125 testes Node aprovados, npm audit sem vulnerabilidades conhecidas, 21 scripts SQL aplicados em PostgreSQL descartável e 14 grupos de testes SQL aprovados (contagem separada). Auditoria local: 43 OK, 36 REVISAR (rotinas pgcrypto), sem FALHA/AUSENTE. A nova revisão adiciona sete testes de provisionamento administrativo aprovados localmente. Teste adicional em terminal interativo sintético confirmou ausência de eco e bloqueio por divergência de confirmação, sem consulta ao banco. O servidor estático local foi restrito a dist e loopback. Consultar o build deste commit para a contagem remota final.
+
+## Escopo implementado
+Site institucional responsivo, política provisória, acesso administrativo, sete módulos: visão geral, doações, apadrinhamentos, despesas, histórico, relatórios e galeria privada. Recebimento público de recursos, galeria pública, contador e MFA incompleto permanecem bloqueados. Sistema é controle interno, não processamento de pagamento nem intermediação de adoção.
+
+## Matriz de evidências e lacunas
+| Item | Evidência | Situação |
+|---|---|---|
+| Código e dependências | Vercel, suíte Node e lockfile | Validado automaticamente |
+| Plano e proteção | 12 funções, preview SSO, live=false | Preservados |
+| Integridade transacional, RLS e permissões | PostgreSQL local descartável | Validado localmente; remotamente pendente |
+| Login, finanças e Storage autenticados | Testes simulados/relatos históricos | Reteste integral manual pendente |
+| Concorrência | Sockets locais bloqueados | Pendente |
+| Supabase ativo | Metadados ACTIVE_HEALTHY; SQL 28P01 em 16/12 | Auditoria bloqueada |
+| Backup | Validador sintético aprovado | Exportação real e restauração isolada pendentes |
+| MFA | SQL de consumo e rollback testado localmente | Fluxo criptográfico completo e concorrência pendentes; desativado |
+| Jurídico e operação pública | Informações/documentos pendentes | Não liberados |
+
+## Ordem de conclusão e critério de liberação
+1. Restabelecer acesso administrativo ao projeto certo sem compartilhamento de credenciais nem reset precipitado. Executar scripts/auditar-supabase.sql e verificar catálogo, permissões, integridade e reconciliação do Storage.
+2. Realizar cópia criptografada de banco e objetos, manifesto, validação e restauração em instância isolada. Não contratar serviços ou modificar produção para teste.
+3. Realizar os testes simultâneos com dados sintéticos em ambiente separado, e retestar login, módulos, relatórios/impressão, galeria privada e responsividade.
+4. Confirmar identificação da igreja e representação, CNPJ conforme aplicável, titularidade Pix/QR e procedimento financeiro, autorizações documentadas de imagens, contato institucional e revisão jurídica Brasil/Angola. Domínio adiado. Não inferir aprovação a partir de informação histórica.
+5. Preencher termo de aceite somente após evidências e aprovação responsável; lançamento oficial exige autorização explícita separada.
+
+## Índice de entrega
+- [Memorial descritivo](ENTREGA-MEMORIAL.md)
+- [Relatório técnico preliminar](ENTREGA-RELATORIO-TECNICO.md) (histórico de 08/12; esta consolidação prevalece para estado atual)
+- [Manual administrativo](MANUAL-ADMINISTRATIVO.md)
+- [Termo de aceite — minuta não assinada](ENTREGA-TERMO-ACEITE.md)
+- [Homologação final](HOMOLOGACAO-FINAL.md)
+- [Auditoria de continuidade](AUDITORIA-CONTINUIDADE-2026-12-16.md)
+- [Revisão financeiro e sessões](REVISAO-FINANCEIRO-SESSOES-2026-12-16.md)
+- [Homologação PostgreSQL isolado](HOMOLOGACAO-POSTGRES-ISOLADO-2026-12-16.md)
+- [Backup e recuperação](BACKUP-RECUPERACAO.md)
+- [Pendências jurídicas](JURIDICO-LANCAMENTO.md)
+
+Parecer: apto à continuidade de homologação restrita, não liberado para produção. Sem garantia absoluta de segurança ou SLA aprovado. Não foi alterado o banco, plano, credenciais ou publicação.
