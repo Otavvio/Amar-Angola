@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import vm from 'node:vm';
 import {validarEntradaMfa} from '../lib/mfa-validacao.js';
 async function load(path,session=null,db=null){
@@ -55,5 +55,14 @@ for(const [name,method,body,headers,expected] of [
  ['entrada inválida','POST',{...mfaBody,code:123456},undefined,400],
  ['validação indisponível','POST',mfaBody,undefined,503]
 ]){
- test('MFA '+name+' não emite sessão',async()=>{const r=await (await load('api/mfa/validar.js'))(method,{},body,headers);assert.equal(r.code,expected);assert.equal(r.headers['Cache-Control'],'no-store');assert.equal(r.headers['Set-Cookie'],undefined)});
+ test('MFA '+name+' não emite sessão',async()=>{const r=await (await load('api/session.js'))(method,{acao:'mfa-validar'},body,headers);assert.equal(r.code,expected);assert.equal(r.headers['Cache-Control'],'no-store');assert.equal(r.headers['Set-Cookie'],undefined)});
 }
+
+for (const sessao of [null,{adminId:'test'}]) {
+ test('sessão GET preserva contrato: '+Boolean(sessao),async()=>{const r=await (await load('api/session.js',sessao))('GET');assert.equal(r.code,200);assert.equal(r.body.logado,Boolean(sessao));assert.equal(r.headers['Cache-Control'],'no-store')});
+ test('MFA continua bloqueado mesmo com sessão existente: '+Boolean(sessao),async()=>{const r=await (await load('api/session.js',sessao))('POST',{acao:'mfa-validar'},mfaBody);assert.equal(r.code,503);assert.equal(r.headers['Set-Cookie'],undefined)});
+}
+test('sessão POST sem seletor rejeitada',async()=>assert.equal((await (await load('api/session.js'))('POST',{},mfaBody)).code,405));
+test('seletor MFA duplicado não autoriza POST',async()=>assert.equal((await (await load('api/session.js'))('POST',{acao:['mfa-validar','mfa-validar']},mfaBody)).code,405));
+test('rewrite MFA preserva URL e aponta para função de sessão',async()=>{const c=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));assert.ok(c.rewrites.some(r=>r.source==='/api/mfa/validar'&&r.destination==='/api/session?acao=mfa-validar'))});
+test('API não excede 12 funções do plano Hobby',async()=>{const paths=await readdir(new URL('../api/',import.meta.url),{recursive:true});assert.ok(paths.filter(p=>/\.(?:js|mjs|cjs|ts|py|go|rb)$/.test(p)).length<=12)});
