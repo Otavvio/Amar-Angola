@@ -28,7 +28,7 @@ export default async function handler(req,res){
  return res.status(200).json({ok:true});
  }
  const {tipo,valor,data,descricao,apadrinhamento_id,id}=req.body||{};
- if(!uuid(id)||!['doacao','apadrinhamento','despesa'].includes(tipo)||typeof valor!=='number'||!Number.isFinite(valor)||valor<=0||valor>9999999999.99||Math.abs(valor*100-Math.round(valor*100))>0.001||!date(data)||!str(descricao,300)||(tipo==='apadrinhamento'?!uuid(apadrinhamento_id):apadrinhamento_id!=null))return res.status(400).json({erro:'Dados inválidos'});
+ if(!uuid(id)||!['doacao','apadrinhamento','despesa'].includes(tipo)||typeof valor!=='number'||!Number.isFinite(valor)||valor<=0||valor>9999999999.99||Math.round(valor*100)/100!==valor||!date(data)||!str(descricao,300)||(tipo==='apadrinhamento'?!uuid(apadrinhamento_id):apadrinhamento_id!=null))return res.status(400).json({erro:'Dados inválidos'});
  if(tipo==='apadrinhamento'){
  const {data:p,error}=await supabaseAdmin.from('apadrinhamentos').select('inicio,encerramento').eq('id',apadrinhamento_id).maybeSingle();
  if(error)throw error;

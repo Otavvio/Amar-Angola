@@ -11,8 +11,10 @@ export default async function handler(req, res) {
   try { sessao = await verificarSessao(req,{strict:true}); }
   catch { return res.status(503).json({erro:'Não foi possível verificar a sessão; tente novamente'}); }
   if (sessao) {
-    const {error} = await supabaseAdmin.from('admin_sessions').update({revoked_at:new Date().toISOString()}).eq('id',sessao.sid).eq('admin_id',sessao.adminId);
-    if (error) return res.status(503).json({erro:'Não foi possível encerrar sessão'});
+    try {
+      const {error} = await supabaseAdmin.from('admin_sessions').update({revoked_at:new Date().toISOString()}).eq('id',sessao.sid).eq('admin_id',sessao.adminId);
+      if (error) throw error;
+    } catch { return res.status(503).json({erro:'Não foi possível encerrar sessão'}); }
     await auditar(sessao.adminId,'logout','sessao',sessao.sid);
   }
   res.setHeader('Cache-Control','no-store');

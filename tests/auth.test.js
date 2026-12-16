@@ -5,11 +5,11 @@ import vm from 'node:vm';
 
 const authSource=await readFile(new URL('../lib/auth.js',import.meta.url),'utf8');
 const logoutSource=await readFile(new URL('../api/logout.js',import.meta.url),'utf8');
-function setup({lookup={data:{id:'s'},error:null},updateError=null,token='valid',origin=true}={}){
+function setup({lookup={data:{id:'s'},error:null},updateError=null,rpcData=undefined,token='valid',origin=true}={}){
  let revoked=0,audits=0,cleared=0;
- const chain={select(){return this},eq(){return this},is(){return this},gt(){return this},async maybeSingle(){if(lookup instanceof Error)throw lookup;return lookup},update(){revoked++;return {eq(){return this},then(resolve){resolve({error:updateError})}}}};
+ const chain={select(){return this},eq(){return this},is(){return this},gt(){return this},async maybeSingle(){if(lookup instanceof Error)throw lookup;return lookup},update(){revoked++;if(updateError instanceof Error)throw updateError;return {eq(){return this},then(resolve){resolve({error:updateError})}}}};
  const assertRpc=(name,args)=>{assert.equal(name,'validar_sessao_ativa');assert.equal(args.p_sid,'s');assert.equal(args.p_admin,'a')};
- const context=vm.createContext({supabaseAdmin:{from(){return chain},async rpc(name,args){assertRpc(name,args);if(lookup instanceof Error)throw lookup;return {data:Boolean(lookup.data),error:lookup.error}}},jwt:{verify(t){if(t!=='valid')throw Error('invalid');return {sid:'s',adminId:'a'}}},parse(){return token?{admin_session:token}:{}},serialize(){cleared++;return 'cleared'},process:{env:{SESSION_SECRET:'test-only'}},protegerMutacao(req,res){if(!origin)res.status(403).json({});return origin},async auditar(){audits++}});
+ const context=vm.createContext({supabaseAdmin:{from(){return chain},async rpc(name,args){assertRpc(name,args);if(lookup instanceof Error)throw lookup;return {data:rpcData===undefined?Boolean(lookup.data):rpcData,error:lookup.error}}},jwt:{verify(t){if(t!=='valid')throw Error('invalid');return {sid:'s',adminId:'a'}}},parse(){return token?{admin_session:token}:{}},serialize(){cleared++;return 'cleared'},process:{env:{SESSION_SECRET:'test-only'}},protegerMutacao(req,res){if(!origin)res.status(403).json({});return origin},async auditar(){audits++}});
  const strip=s=>s.replace(/^import .*;\s*$/gm,'').replace(/export default async function handler/,'async function handler').replace(/export (async )?function /g,'$1function ');
  vm.runInContext(strip(authSource)+'\n'+strip(logoutSource),context);
  const headers={};const res={code:0,setHeader(k,v){headers[k]=v},status(c){this.code=c;return this},json(v){this.body=v;return this}};
@@ -55,3 +55,6 @@ test('falhas MFA não liberam sessão',async()=>{for(const opts of [{lookupError
 test('login retorna 503 quando consulta ao banco lança exceção',async()=>{const r=await loginTest();assert.equal(r.code,503);assert.equal(r.events[0].evento,'login_falha_backend');});
 
 test('login trata cabeçalho IP não textual',async()=>{const r=await loginTest({ip:false,forwarded:['192.0.2.1']});assert.equal(r.code,429);assert.deepEqual(r.calls,['desconhecido']);});
+
+test('exceção durante revogação não limpa cookie nem confirma logout',async()=>{const r=await setup({updateError:new Error('offline')}).run();assert.equal(r.code,503);assert.equal(r.cleared,0);assert.equal(r.audits,0)});
+test('resposta não booleana de sessão não confirma logout',async()=>{for(const rpcData of [null,{},'true',1]){const r=await setup({rpcData}).run();assert.equal(r.code,503);assert.equal(r.revoked,0);assert.equal(r.cleared,0)}});
