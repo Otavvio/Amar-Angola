@@ -14,3 +14,6 @@ Aceitação: código válido, inválido, expirado, replay, concorrência, falha 
 
 
 Atualização 16/12/2026: a função isolada `validarPassoTotp(segredo, codigo, timestampMs)` retorna passo absoluto ou null, com janela ±1. O servidor deve fornecer seu próprio relógio; se null, rejeitar. A RPC transacional deverá validar o passo e impedir replay mesmo sob concorrência. Não usar este helper isoladamente como autorização. Não há integração ao endpoint nem ativação nesta revisão.
+
+
+Protótipo isolado em `lib/mfa-fluxo-isolado.js`: recebe dependências privadas do servidor; resposta interna 200 contém apenas adminId e sid após retorno UUID da RPC; 400/401/429/503 não contêm sessão. Erro ambíguo nunca dispara uma segunda RPC. A resposta interna não deve ser serializada ao navegador. Nenhum endpoint foi conectado; manter 503 na rota MFA até homologação da proposta de serialização e dos demais controles.
