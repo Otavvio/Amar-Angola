@@ -42,3 +42,5 @@ Site institucional responsivo, política provisória, acesso administrativo, set
 Parecer: apto à continuidade de homologação restrita, não liberado para produção. Sem garantia absoluta de segurança ou SLA aprovado. Não foi alterado o banco, plano, credenciais ou publicação.
 
 Nota de CI: o preview 82ba55f571c24c2683267e1bc08b96863b7d3ae1 foi rejeitado antes do build por limite de 256 caracteres de buildCommand. A correção transfere a lista completa de testes para npm test, sem reduzir cobertura nem criar funções.
+
+A correção de CI 62c4c92d5408af63ac9b1ae2f4d776266a54f0fa confirmou 184/184 testes, 12/12 funções e zero vulnerabilidades conhecidas, preview protegido READY https://amar-angola-a05pav9ev-dev-birth.vercel.app/. Nova proposta de emissão pós-commit com auditoria e revogação compensatória: 11 testes locais aprovados, dados sintéticos, assinador JWT real, sem conexão às rotas ou ao banco real. A compensação é tentativa, não garantia quando o banco falha. MFA permanece desativado.

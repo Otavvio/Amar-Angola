@@ -17,3 +17,6 @@ Atualização 16/12/2026: a função isolada `validarPassoTotp(segredo, codigo, 
 
 
 Protótipo isolado em `lib/mfa-fluxo-isolado.js`: recebe dependências privadas do servidor; resposta interna 200 contém apenas adminId e sid após retorno UUID da RPC; 400/401/429/503 não contêm sessão. Erro ambíguo nunca dispara uma segunda RPC. A resposta interna não deve ser serializada ao navegador. Nenhum endpoint foi conectado; manter 503 na rota MFA até homologação da proposta de serialização e dos demais controles.
+
+
+Camada de resposta proposta (não conectada): `prepararRespostaMfaIsolada` retorna status, cabeçalhos e corpo. Apenas 200 inclui Set-Cookie e JSON {ok:true}; erros não incluem cookie ou SID. Origem HTTPS explícita, IP de infraestrutura confiável, limites, assinatura pós-commit, auditoria obrigatória e nova conferência da sessão. Em falha de pós-commit com SID conhecido, tentar revogar por SID/conta; se falhar, emitir evento fixo sem dados sensíveis e não afirmar revogação. Em falha ambígua sem SID, não repetir RPC. Janela entre verificação final e recebimento do cookie não substitui validação de sessão a cada requisição.
