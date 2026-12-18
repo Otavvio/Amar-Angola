@@ -7,7 +7,7 @@
     "dev": "npm run build && python -m http.server 8000 --bind 127.0.0.1 --directory dist",
     "check": "node scripts/check-syntax.js",
     "build": "node -e \"const fs=require('node:fs'); fs.rmSync('dist',{recursive:true,force:true}); fs.mkdirSync('dist'); for(const file of ['index.html','privacidade.html','style.css','institucional.js','admin.html','painel.css','painel.js']) fs.copyFileSync(file,'dist/'+file); fs.copyFileSync('lib/mfa-interface-state.js','dist/mfa-interface-state.js');\"",
-    "test": "node --test tests/images.test.js tests/auth.test.js tests/painel.test.js tests/apis.test.js tests/mfa.test.js tests/backup.test.js tests/provisionamento.test.js tests/funcoes.test.js tests/totp.test.js tests/mfa-fluxo.test.js tests/mfa-emissao.test.js tests/mfa-cadastro.test.js tests/mfa-recuperacao.test.js tests/mfa-regeneracao.test.js tests/mfa-controlador.test.js"
+    "test": "node --test tests/images.test.js tests/auth.test.js tests/painel.test.js tests/apis.test.js tests/mfa.test.js tests/backup.test.js tests/provisionamento.test.js tests/funcoes.test.js tests/totp.test.js tests/mfa-fluxo.test.js tests/mfa-emissao.test.js tests/mfa-cadastro.test.js tests/mfa-recuperacao.test.js tests/mfa-regeneracao.test.js tests/mfa-controlador.test.js tests/manifesto-banco.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

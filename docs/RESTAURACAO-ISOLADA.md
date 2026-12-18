@@ -9,3 +9,5 @@ Usar exclusivamente instância PostgreSQL descartável local, sem conexão com p
 5. Restaurar objetos privados separadamente, conferir hashes e referências. Registrar duração e resultados. Destruir ambiente de teste conforme política de retenção.
 
 Não existe restauração comprovada até executar este procedimento. Não promover dados restaurados para produção sem autorização específica.
+
+Antes de revogar sessões no destino, gerar e comparar os manifestos de integridade das 11 tabelas base conforme BACKUP-RECUPERACAO.md. Rejeitar divergências e cobertura incompleta; depois da comparação, revogar sessões e desafios. Igualdade dos hashes agregados não comprova catálogo, autenticidade ou restauração de objetos. Não capturar valores reais em Git/chat.
