@@ -5,7 +5,7 @@
 ## Código disponível
 - Reautenticar com senha e obter desafio temporário; usar um código de recuperação.
 - Após confirmação, todas as sessões anteriores e outros desafios da conta são invalidados; o fator não é desativado. O código consumido não é recuperável.
-- Confirmar se a sessão funciona e revisar o acesso. Regeneração de códigos exige fluxo separado com fator e senha recentes; ainda pendente.
+- Confirmar se a sessão funciona e revisar o acesso. Regeneração de códigos exige fluxo separado com fator e senha recentes; proposta SQL e helper agora testados isoladamente, rota e homologação remota pendentes.
 
 ## Sem códigos ou retorno ambíguo na ativação
 - Não repetir automaticamente a mutação e não presumir sucesso ou falha. Interromper a operação e registrar apenas hora, tipo de incidente e identificador interno restrito; sem segredos, senha, código, URI ou chave.

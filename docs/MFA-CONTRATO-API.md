@@ -26,3 +26,6 @@ Cadastro proposto isolado: início exige sessão válida e reautenticação por 
 
 
 Recuperação proposta: senha primeiro e desafio vigente, código de recuperação de uso único, limites por desafio/conta/IP. Backend envia apenas hashes à RPC; o SQL consome desafio e código, revoga sessões anteriores, cria sessão e audita. Não desativa MFA. Protótipo retorna apenas identificadores internos após UUID confirmado; emissão de cookie e integração ao endpoint ficam pendentes. Falha ambígua não autoriza repetição ou bypass. Política e ensaio de recuperação assistida ainda pendentes.
+
+
+Regeneração proposta isolada: sessão válida, senha recente confirmada com bcrypt, novo código TOTP não utilizado, limites por conta e IP no futuro handler. RPC substitui hashes e revoga sessões/desafios em transação; retorna true somente após commit. Códigos entregues uma vez com no-store e novo login obrigatório. Não permitir regeneração usando somente senha ou código de recuperação; sem integração a rota nesta revisão.
