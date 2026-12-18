@@ -29,3 +29,6 @@ Recuperação proposta: senha primeiro e desafio vigente, código de recuperaç�
 
 
 Regeneração proposta isolada: sessão válida, senha recente confirmada com bcrypt, novo código TOTP não utilizado, limites por conta e IP no futuro handler. RPC substitui hashes e revoga sessões/desafios em transação; retorna true somente após commit. Códigos entregues uma vez com no-store e novo login obrigatório. Não permitir regeneração usando somente senha ou código de recuperação; sem integração a rota nesta revisão.
+
+
+Controlador isolado `controlarMfaIsolado(acao,req,deps)` combina as operações. Dependências e ação são exclusivamente do servidor. Cadastro exige senha novamente na confirmação. Sucesso de ativação/regeneração devolve códigos em no-store, cookie de expiração e novo login; login TOTP/recuperação retorna somente {ok:true} com cookie seguro. Erros não retornam sessão nem códigos. Nenhuma rota foi conectada.
