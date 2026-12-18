@@ -15,7 +15,8 @@ foreach ($variavel in @('PGHOSTADDR','PGSERVICE','PGSERVICEFILE','PGPASSWORD','P
  if (Test-Path "Env:$variavel") { throw "Remova $variavel antes de restaurar localmente" }
 }
 $env:PGCONNECT_TIMEOUT='5'
-& psql -X --host=127.0.0.1 --port=$Porta --username=$Usuario --dbname=$Banco --password --set=ON_ERROR_STOP=1 --file=(Join-Path $PSScriptRoot 'preparar-restauracao-isolada.sql')
+$preparacao=Join-Path $PSScriptRoot 'preparar-restauracao-isolada.sql'
+& psql -X --host=127.0.0.1 --port=$Porta --username=$Usuario --dbname=$Banco --password --set=ON_ERROR_STOP=1 --file=$preparacao
 if ($LASTEXITCODE -ne 0) { throw 'Pre-validacao falhou' }
 & pg_restore --host=127.0.0.1 --port=$Porta --username=$Usuario --dbname=$Banco --password --exit-on-error --single-transaction $file
 if ($LASTEXITCODE -ne 0) { throw 'Restauracao falhou' }
