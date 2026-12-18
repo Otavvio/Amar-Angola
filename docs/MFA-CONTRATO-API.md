@@ -23,3 +23,6 @@ Camada de resposta proposta (não conectada): `prepararRespostaMfaIsolada` retor
 
 
 Cadastro proposto isolado: início exige sessão válida e reautenticação por senha no backend (ainda não conectado), retorna token e URI em resposta no-store após sucesso da RPC; confirmação usa mesma sessão/token, decifra segredo, verifica TOTP, e submete cifra, passo e hashes de dez códigos em transação. Somente após commit confirmado retorna códigos e exige novo login. Não repetir automaticamente em resultado ambíguo; preparar recuperação assistida. Nunca armazenar URI/códigos em log ou storage persistente do navegador. Nenhuma rota ativa nesta revisão.
+
+
+Recuperação proposta: senha primeiro e desafio vigente, código de recuperação de uso único, limites por desafio/conta/IP. Backend envia apenas hashes à RPC; o SQL consome desafio e código, revoga sessões anteriores, cria sessão e audita. Não desativa MFA. Protótipo retorna apenas identificadores internos após UUID confirmado; emissão de cookie e integração ao endpoint ficam pendentes. Falha ambígua não autoriza repetição ou bypass. Política e ensaio de recuperação assistida ainda pendentes.
