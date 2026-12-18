@@ -11,8 +11,11 @@ if ($Porta -lt 1 -or $Porta -gt 65535) { throw 'Porta invalida' }
 $file=(Resolve-Path -LiteralPath $Arquivo).Path
 Get-Command pg_restore,psql -ErrorAction Stop | Out-Null
 if ((Read-Host 'Confirme que a instancia local e descartavel, sem tunel para producao. Digite RESTAURAR LOCAL') -cne 'RESTAURAR LOCAL') { throw 'Cancelado' }
+foreach ($variavel in @('PGHOSTADDR','PGSERVICE','PGSERVICEFILE','PGPASSWORD','PGOPTIONS')) {
+ if (Test-Path "Env:$variavel") { throw "Remova $variavel antes de restaurar localmente" }
+}
 $env:PGCONNECT_TIMEOUT='5'
-& psql -X --host=127.0.0.1 --port=$Porta --username=$Usuario --dbname=$Banco --password --set=ON_ERROR_STOP=1 --command="DO `$`$ BEGIN IF EXISTS (SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname='public') THEN RAISE EXCEPTION 'Banco nao vazio'; END IF; END `$`$;"
+& psql -X --host=127.0.0.1 --port=$Porta --username=$Usuario --dbname=$Banco --password --set=ON_ERROR_STOP=1 --file=(Join-Path $PSScriptRoot 'preparar-restauracao-isolada.sql')
 if ($LASTEXITCODE -ne 0) { throw 'Pre-validacao falhou' }
 & pg_restore --host=127.0.0.1 --port=$Porta --username=$Usuario --dbname=$Banco --password --exit-on-error --single-transaction $file
 if ($LASTEXITCODE -ne 0) { throw 'Restauracao falhou' }

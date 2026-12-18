@@ -16,10 +16,10 @@ $tmp="$file.partial"
 $old=$env:PGSSLMODE
 try {
  $env:PGSSLMODE='verify-full'
- & pg_dump --host=$DbHost --port=$Porta --username=$DbUser --dbname=postgres --schema=public --format=custom --password --file=$tmp
+ & pg_dump --host=$DbHost --port=$Porta --username=$DbUser --dbname=postgres --schema=public --extension=pgcrypto --format=custom --password --file=$tmp
  if ($LASTEXITCODE -ne 0) { throw 'Falha na exportacao' }
- & pg_restore --list $tmp | Out-Null
- if ($LASTEXITCODE -ne 0) { throw 'Arquivo invalido' }
+ $catalogo = & pg_restore --list $tmp
+ if ($LASTEXITCODE -ne 0 -or -not ($catalogo -match 'EXTENSION\s+-\s+pgcrypto(?:\s|$)')) { throw 'Catalogo invalido ou pgcrypto ausente' }
  Move-Item -LiteralPath $tmp -Destination $file
  $hash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
  "$hash  $([IO.Path]::GetFileName($file))" | Set-Content -LiteralPath "$file.sha256" -Encoding ascii
