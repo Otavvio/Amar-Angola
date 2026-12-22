@@ -11,6 +11,13 @@ BEGIN
  IF EXISTS(SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname='public') THEN
   RAISE EXCEPTION 'Schema public não vazio';
  END IF;
+ -- O pg_dump filtrado por public + extensão pode não incluir o schema
+ -- externo onde o pgcrypto foi instalado. O destino deve estar limpo:
+ -- CREATE EXTENSION IF NOT EXISTS não deve aceitar uma instalação prévia.
+ IF EXISTS(SELECT 1 FROM pg_catalog.pg_extension WHERE extname='pgcrypto') THEN
+  RAISE EXCEPTION 'pgcrypto já instalado no destino; use banco descartável limpo';
+ END IF;
+ CREATE SCHEMA IF NOT EXISTS extensions;
  DROP SCHEMA IF EXISTS public RESTRICT;
 END;
 $pre$;

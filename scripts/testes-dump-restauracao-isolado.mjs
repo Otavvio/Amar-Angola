@@ -31,6 +31,10 @@ try{
  await ctl.query('CREATE DATABASE '+source);await ctl.query('CREATE DATABASE '+dest);
  const a=await connect(source),b=await connect(dest);
  for(const c of [a,b])await c.query("create schema storage;create table storage.buckets(id text primary key,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;insert into storage.buckets values('galeria',false,5242880,array['image/jpeg','image/png','image/webp']);");
+ // Reproduzir a localização da extensão usada pelo Supabase.
+ await a.query('CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto WITH SCHEMA extensions;');
+ const extensao=async c=>scalar(c,"select n.nspname from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='pgcrypto'");
+ assert.equal(await extensao(a),'extensions');
  for(const f of seq)await a.query(await read('../sql/'+f+'.sql'));
  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',link='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
  await a.query("insert into public.admins(id,username,password_hash) values($1,'SINTETICO','HASH-SINTETICO')",[id]);
@@ -55,10 +59,17 @@ try{
  assert.equal(await scalar(b,"select count(*)::int from pg_tables where schemaname='public'"),0);
  const preparar=await read('./preparar-restauracao-isolada.sql');
  await assert.rejects(a.query(preparar));assert.equal(await scalar(a,'select count(*)::int from public.movimentacoes'),3);
+ // Uma extensão preexistente pode mascarar incompatibilidade: recusar.
+ await b.query('CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto WITH SCHEMA extensions;');
+ await assert.rejects(b.query(preparar),/pgcrypto já instalado/);
+ assert.equal(await scalar(b,"select count(*)::int from pg_namespace where nspname='public'"),1);
+ await b.query('DROP EXTENSION pgcrypto; DROP SCHEMA extensions RESTRICT;');
  await b.query(preparar);
+ assert.equal(await scalar(b,"select count(*)::int from pg_namespace where nspname='extensions'"),1);
  run('pg_restore',[...connArgs(dest),'--exit-on-error','--single-transaction',file]);
+ assert.equal(await extensao(b),'extensions');
  const restored=await manifest(b);assert.deepEqual(restored,original);
- console.log('PASS: pg_restore nativo e 11/11 manifestos idênticos');
+ console.log('PASS: pg_restore nativo, pgcrypto em extensions e 11/11 manifestos idênticos');
  const auditRest=(await b.query(auditSql)).rows;assert.deepEqual(auditRest,auditOrig);
  assert.equal(await scalar(b,"select count(*)::int from public.movimentacoes"),3);
  console.log('PASS: RLS, permissões, funções, auditoria e contagens iguais');
