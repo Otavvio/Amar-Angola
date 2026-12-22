@@ -47,3 +47,15 @@ Cliente PostgreSQL 17.12 do repositório Debian, índice InRelease com assinatur
 
 ## Ensaio com schema de extensão externo — 22/12/2026
 O filtro `--schema=public --extension=pgcrypto` inclui a extensão, mas não necessariamente cria seu schema externo. O preparador de restauração descartável agora cria `extensions` caso necessário e recusa pgcrypto preexistente no destino, para não mascarar divergência com `CREATE EXTENSION IF NOT EXISTS`. O ensaio nativo reproduz a instalação em `extensions`, rejeita destino com extensão prévia, restaura e verifica o schema da extensão e os 11 manifestos. PostgreSQL 17.12; cliente Debian verificado contra índice assinado e SHA-256. Cinco grupos aprovados com dados sintéticos (incluindo todas as verificações anteriores). Nenhum dump de dados reais, nenhuma alteração no Supabase. A restauração PowerShell não foi executada; o SQL de preparação foi executado pelo ensaio nativo local. Antes de restaurar uma cópia real, revisar dependências, schema das extensões e rol de permissões do ambiente de origem. Destino criptografado, mutações suspensas e credenciais privadas continuam obrigatórios.
+
+
+## Proteções do script PowerShell — 22/12/2026
+A exportação requer `-Confirmacao VOLUME-CRIPTOGRAFADO-E-MUTACOES-SUSPENSAS`, pasta existente fora de qualquer repositório Git/OneDrive, sem links ou junções, e conexão direta ao projeto ou session pooler do projeto (porta 5432). Não usar pooler transacional na porta 6543. O script não detecta criptografia nem garante suspensão de mutações: confirme ambas antes de executar. A senha é solicitada pelo cliente PostgreSQL, sem parâmetro de senha ou variável PGPASSWORD; configure previamente a CA confiável para `verify-full` conforme documentação do provedor. Não utilize comandos, caminhos ou dados fictícios como evidência de backup real. O checksum é publicado ao lado do dump, apenas depois de validar o catálogo. Mantenha ambos no armazenamento privado criptografado.
+
+Exemplo de execução PowerShell (substitua a pasta pelo volume criptografado real e confira host/usuário no painel; não cole credenciais):
+
+```powershell
+.\scripts\backup-banco.ps1 -DbHost 'db.wkvdbtwswnvcakvuvvwg.supabase.co' -DbUser 'postgres' -Destino 'D:\BackupPrivado\AmarAngola' -Confirmacao 'VOLUME-CRIPTOGRAFADO-E-MUTACOES-SUSPENSAS'
+```
+
+O teste `node --test scripts/testes-backup-powershell.mjs` em POSIX com PowerShell 7 verifica cinco grupos, usando executáveis PostgreSQL simulados e dados sintéticos. A validação de checksum/catálogo e o script `restaurar-backup-local.ps1` também foram executados com PowerShell 7.7.1 e ferramentas PostgreSQL 17.12 reais em cluster local descartável, recuperando registros sintéticos e pgcrypto no schema extensions. Não foi testado no Windows nativo nem realizada exportação do banco ativo. A execução real permanece pendente.
