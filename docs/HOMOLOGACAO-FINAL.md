@@ -5,7 +5,8 @@ Executar em preview protegido, com dados sintéticos sem crianças. Registrar ev
 - [ ] Doações, despesas e contribuições: cadastro, duplicidade, cancelamento, auditoria e totais.
 - [ ] Encerramento de apadrinhamento com contribuição futura válida e cancelada.
 - [ ] Relatórios: semestre aberto bloqueado, versões preservadas, repetição do mesmo UUID, impressão e filtros.
-- [ ] Galeria: limite de 5 MB, formatos, metadados, autorização, aprovação, ocultação, exclusão e auditoria de cada operação.
+- [ ] Galeria: arquivo original de até 5 MB decimais na interface; verificar redução no navegador, validação do backend e WebP final de até 2 MiB, formatos, metadados, autorização, aprovação, ocultação, exclusão e auditoria de cada operação.
+- [ ] Storage: verificar privacidade, MIME permitidos, limite nominal do bucket de pelo menos 2 MiB, limite global e upload autenticado. Meta de 5 MiB no bucket permanece separada em REVISAR até confirmada; não confundir com o limite do navegador.
 - [ ] Conferir objetos privados sem registro e registros sem objeto; tratar resíduos com autorização, sem excluir arquivos automaticamente.
 - [ ] Galeria pública bloqueada, Pix indisponível, visitas desativadas enquanto privacidade pendente.
 - [ ] Layout 320/375/768/1024/1440/1920 px, orientação, teclado, zoom 200%, Chrome/Edge/Firefox/Safari.

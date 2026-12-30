@@ -59,14 +59,28 @@ resultados AS (
  'authenticated_execute',has_function_privilege('authenticated',oid,'EXECUTE'),
  'service_role_execute',has_function_privilege('service_role',oid,'EXECUTE')) FROM rotinas
  UNION ALL
- SELECT 'storage','galeria',
+ SELECT 'storage','galeria / privacidade e formatos',
  CASE WHEN NOT EXISTS(SELECT 1 FROM bucket) THEN 'AUSENTE'
- WHEN EXISTS(SELECT 1 FROM bucket WHERE "public" OR file_size_limit IS DISTINCT FROM 5242880::bigint
+ WHEN EXISTS(SELECT 1 FROM bucket WHERE "public" IS DISTINCT FROM false
  OR allowed_mime_types IS NULL
  OR NOT (allowed_mime_types @> ARRAY['image/jpeg','image/png','image/webp']::text[]
  AND allowed_mime_types <@ ARRAY['image/jpeg','image/png','image/webp']::text[]))
+ THEN 'FALHA' ELSE 'OK' END,
+ COALESCE((SELECT jsonb_build_object('publico',"public",'tipos',allowed_mime_types) FROM bucket),'{}'::jsonb)
+ UNION ALL
+ SELECT 'storage','galeria / capacidade nominal para backend',
+ CASE WHEN NOT EXISTS(SELECT 1 FROM bucket) THEN 'AUSENTE'
+ WHEN EXISTS(SELECT 1 FROM bucket WHERE file_size_limit IS NULL) THEN 'REVISAR'
+ WHEN EXISTS(SELECT 1 FROM bucket WHERE file_size_limit < 2097152::bigint) THEN 'FALHA'
+ ELSE 'OK' END,
+ COALESCE((SELECT jsonb_build_object('limite_bytes',file_size_limit,'minimo_backend_bytes',2097152,
+ 'observacao','Limite nominal do bucket; nao substitui verificacao do limite global e upload autenticado') FROM bucket),'{}'::jsonb)
+ UNION ALL
+ SELECT 'storage','galeria / meta de configuracao 5 MiB',
+ CASE WHEN NOT EXISTS(SELECT 1 FROM bucket) THEN 'AUSENTE'
+ WHEN EXISTS(SELECT 1 FROM bucket WHERE file_size_limit IS DISTINCT FROM 5242880::bigint)
  THEN 'REVISAR' ELSE 'OK' END,
- COALESCE((SELECT jsonb_build_object('publico',"public",'limite_bytes',file_size_limit,'tipos',allowed_mime_types) FROM bucket),'{}'::jsonb)
+ COALESCE((SELECT jsonb_build_object('limite_bytes',file_size_limit,'meta_bytes',5242880) FROM bucket),'{}'::jsonb)
  UNION ALL
  SELECT 'storage_politica',policyname,'REVISAR',
  jsonb_build_object('comando',cmd,'papeis',roles,'permissividade',permissive)
