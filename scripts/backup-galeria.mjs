@@ -1,11 +1,11 @@
 import {createClient} from '@supabase/supabase-js';
-import {mkdir,writeFile,realpath} from 'node:fs/promises';
-import {resolve,join} from 'node:path';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {verificarDestinoBackup} from './verificar-destino-backup.mjs';
 import {createHash} from 'node:crypto';
-const root=await realpath(process.argv[2]||'.');
-const repo=await realpath(process.cwd());
-if(root===repo||root.startsWith(repo+ (process.platform==='win32'?'\\':'/'))||/onedrive/i.test(root))throw Error('Destino deve ser externo ao repositorio e OneDrive');
 if(process.argv[3]!=='VOLUME-CRIPTOGRAFADO')throw Error('Confirme armazenamento criptografado e mutacoes suspensas');
+const root=await verificarDestinoBackup(process.argv[2],fileURLToPath(new URL('../',import.meta.url)));
 const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
 if(url!=='https://wkvdbtwswnvcakvuvvwg.supabase.co'||!key)throw Error('Configuracao ausente ou projeto incorreto');
 const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});

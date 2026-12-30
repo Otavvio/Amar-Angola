@@ -59,3 +59,7 @@ Exemplo de execução PowerShell (substitua a pasta pelo volume criptografado re
 ```
 
 O teste `node --test scripts/testes-backup-powershell.mjs` em POSIX com PowerShell 7 verifica cinco grupos, usando executáveis PostgreSQL simulados e dados sintéticos. A validação de checksum/catálogo e o script `restaurar-backup-local.ps1` também foram executados com PowerShell 7.7.1 e ferramentas PostgreSQL 17.12 reais em cluster local descartável, recuperando registros sintéticos e pgcrypto no schema extensions. Não foi testado no Windows nativo nem realizada exportação do banco ativo. A execução real permanece pendente.
+
+
+## Proteção do destino dos arquivos da galeria — 30/12/2026
+O script `backup-galeria.mjs` usa a raiz do repositório calculada a partir do próprio arquivo, independentemente do diretório de execução. Rejeita destino ausente, arquivo, raiz, OneDrive, repositório Git (inclusive outro checkout), links/junções no caminho e caminhos UNC. A confirmação `VOLUME-CRIPTOGRAFADO` continua exigida, mas não prova criptografia ou ACL; o operador deve verificar ambas e suspender mutações. Cinco grupos de testes locais aprovados sem conexão com Storage. A exportação real da galeria permanece pendente.
