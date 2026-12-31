@@ -23,3 +23,6 @@ node scripts/restaurar-backup-galeria-local.mjs ORIGEM_PRIVADA PASTA_PAI_CRIPTOG
 ```
 
 A saída `conferencia-local-privada` comprova somente a cópia local e a releitura dos hashes e tamanhos dos objetos do manifesto. Não cria bucket, não altera Supabase, não substitui conciliação com o banco e inventário da origem nem valida RLS do serviço Storage restaurado. Os 24 testes locais usam exclusivamente arquivos sintéticos. Nunca registrar caminhos individuais, dados reais ou credenciais no Git.
+
+## Evidência assistida — 31/12/2026
+O operador executou o modo privado no volume criptografado e confirmou a recuperação local com releitura dos hashes; os caminhos do manifesto coincidiram com os registros restaurados. A evidência permanece privada. Nenhuma cópia foi enviada a outra instância Supabase, nenhuma RLS de serviço Storage recuperado foi homologada e a galeria pública permanece bloqueada.
