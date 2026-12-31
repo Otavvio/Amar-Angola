@@ -103,3 +103,26 @@ test('backup legado preserva chave original mas ensaio local exige revisão',asy
  assert.equal(runRestore(source,parent).status,1);
  assert.deepEqual(await readdir(parent),['origem']);
 });
+
+test('recuperação privada exige confirmação e preserva conteúdo sem rede',async t=>{
+ const {source,parent,items}=await fixture(t);
+ const out=runRestore(source,parent,'VOLUME-CRIPTOGRAFADO-E-RESTAURACAO-LOCAL');
+ assert.equal(out.status,0,out.stderr);
+ const r=JSON.parse(out.stdout);assert.equal(r.resultado,'conferencia-local-privada');assert.equal(r.objetos,2);
+ for(const i of items)assert.equal(hash(await readFile(join(r.destino,i.path))),i.sha256);
+});
+test('recuperação privada rejeita origem e destino em repositório Git',async t=>{
+ const {source,parent}=await fixture(t);
+ await mkdir(join(parent,'.git'));
+ assert.equal(runRestore(source,parent,'VOLUME-CRIPTOGRAFADO-E-RESTAURACAO-LOCAL').status,1);
+ assert.deepEqual((await readdir(parent)).sort(),['.git','origem']);
+});
+test('recuperação privada rejeita destino por link',async t=>{
+ const {source,parent}=await fixture(t);
+ const real=join(parent,'destino');await mkdir(real);
+ const link=join(parent,'atalho');
+ try{await symlink(real,link,process.platform==='win32'?'junction':'dir');}
+ catch(error){if(process.platform==='win32'&&error.code==='EPERM'){t.skip('Windows sem permissão para link');return;}throw error;}
+ assert.equal(runRestore(source,link,'VOLUME-CRIPTOGRAFADO-E-RESTAURACAO-LOCAL').status,1);
+ assert.deepEqual(await readdir(real),[]);
+});
