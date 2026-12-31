@@ -37,3 +37,7 @@ async function loginInterface(result){
 }
 test('desafio MFA mantém dashboard bloqueado e não atualiza sessão',async()=>{const r=await loginInterface({mfa_required:true,challenge:'sintetico'});assert.equal(r.visible,false);assert.equal(r.refreshes,0);assert.match(r.status,/segundo fator/);assert.equal(r.password,'')});
 test('login convencional continua consultando sessão',async()=>{const r=await loginInterface({ok:true});assert.equal(r.refreshes,1);assert.equal(r.password,'')});
+
+test('nova versão identificada pelo motivo recebe aviso de homologação',()=>{const {c,$}=setup();for(const motivo of ['[HOMOLOGAÇÃO] TESTE FINAL',' [homologacao] teste','[HOMOLOGAÇÃO]']){c.mostrarConsolidado({...report,id:'nova-versao-sintetica',motivo});assert.equal($('conteudoConsolidado').children[0].className,'aviso-homologacao')}});
+test('menção comum a homologação não classifica relatório oficial como teste',()=>{const {c,$}=setup();c.mostrarConsolidado({...report,id:'oficial-sintetico',motivo:'Prestação de contas após homologação'});assert.ok(!$('conteudoConsolidado').children.some(p=>p.className==='aviso-homologacao'))});
+test('nova versão identificada também recebe aviso na listagem',async()=>{const {c,$}=setup();c.api=async()=>({relatorios:[{...report,id:'novo-teste',motivo:'[HOMOLOGAÇÃO] TESTE FINAL'}],total:1,mais:false});await c.consultarVersoes();assert.match($('versoesRelatorio').children[0].textContent,/TESTE DE HOMOLOGAÇÃO/)});
