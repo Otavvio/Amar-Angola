@@ -45,3 +45,8 @@ O responsável confirmou que as movimentações eram fictícias e haviam sido ca
 - Manter os itens individuais do checklist abertos onde não há evidência específica (inclusive limites de tentativas, cookies, testes de navegadores e acessibilidade, configurações de produção e plano de reversão).
 - Não habilitar MFA incompleto, doações públicas, galeria pública nem contador enquanto os respectivos requisitos não estiverem satisfeitos. Não alterar o plano gratuito ou publicar oficialmente.
 - Pendências institucionais: identificação e autorização da entidade responsável, dados de contato, domínio, titularidade Pix e documentação de privacidade/consentimento. A liberação exige decisão explícita do responsável, com os riscos residuais documentados.
+
+
+## Continuidade operacional — 02/01/2027
+- Referência posterior: `4304bea` READY, 249/249 testes automatizados, 0 falhas; ferramenta de cópia independente validada com dados sintéticos. Cópia física ainda pendente.
+- [Plano de reversão operacional](PLANO-REVERSAO-OPERACIONAL.md) documentado e revisão de metadados da implantação realizada. Ensaio de reversão efetivo, proteção de branch e segregação/configuração de ambientes permanecem como verificações pré-publicação. Não marcar o item de reversão como concluído apenas com o plano.
